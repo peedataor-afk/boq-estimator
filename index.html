@@ -1,0 +1,2878 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="utf-8">
+  <title>โปรแกรมประมาณราคาก่อสร้าง</title>
+  <meta name="claude:search"
+    content="เครื่องมือประมาณราคาก่อสร้างแบบ BOQ ใส่รายการงาน ปริมาณ ราคาค่าวัสดุและค่าแรงต่อหน่วย แล้วคำนวณราคารวม ค่าดำเนินการ กำไร และภาษีมูลค่าเพิ่มให้อัตโนมัติ คล้ายตารางถอดแบบประมาณราคา บันทึกข้อมูลในเบราว์เซอร์ได้">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap">
+  <style>
+    :root {
+      --bg: #eef1ee;
+      --surface: #fbfcfb;
+      --ink: #1d2a31;
+      --muted: #5d6b72;
+      --line: #cfd7d3;
+      --accent: #1e6a73;
+      --accent-ink: #fff;
+      --mat: #2f6f4f;
+      --lab: #a8681a;
+      --total: #1d2a31;
+      --total-ink: #f3f6f4;
+      --danger: #a63d2f;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px)
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141b1f;
+        --surface: #1c262b;
+        --ink: #e6ecea;
+        --muted: #92a1a8;
+        --line: #33434a;
+        --accent: #4fb3bf;
+        --accent-ink: #0f1a1d;
+        --mat: #6cc597;
+        --lab: #e0a458;
+        --total: #e6ecea;
+        --total-ink: #141b1f;
+        --danger: #e57a6a
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #141b1f;
+      --surface: #1c262b;
+      --ink: #e6ecea;
+      --muted: #92a1a8;
+      --line: #33434a;
+      --accent: #4fb3bf;
+      --accent-ink: #0f1a1d;
+      --mat: #6cc597;
+      --lab: #e0a458;
+      --total: #e6ecea;
+      --total-ink: #141b1f;
+      --danger: #e57a6a
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px)
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.55 "Sarabun", "Noto Sans Thai", system-ui, sans-serif
+    }
+
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 16px 56px
+    }
+
+    h1 {
+      font-size: 1.7rem;
+      margin: 0 0 4px;
+      font-weight: 700;
+      letter-spacing: -.01em
+    }
+
+    .sub {
+      color: var(--muted);
+      margin: 0 0 20px
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px
+    }
+
+    label {
+      display: block;
+      font-size: .85rem;
+      color: var(--muted);
+      margin-bottom: 3px
+    }
+
+    input,
+    select {
+      width: 100%;
+      font: inherit;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      min-height: 40px
+    }
+
+    input:focus-visible,
+    select:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 20px;
+      align-items: start
+    }
+
+    .layout>section {
+      grid-column: 1;
+      grid-row: 1;
+      min-width: 0
+    }
+
+    .layout.beam-open {
+      grid-template-columns: minmax(0, 1fr) clamp(360px, 39vw, 525px)
+    }
+
+    .wrap:has(.beam-open) {
+      max-width: 1460px
+    }
+
+    .right-rail {
+      grid-column: 2;
+      grid-row: 1;
+      position: sticky;
+      top: 12px;
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+      max-height: calc(100dvh - 24px);
+      overflow: auto;
+      scrollbar-gutter: stable
+    }
+
+    .tools {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px
+    }
+
+    .tools select {
+      flex: 1 1 240px;
+      width: auto
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 14px;
+      min-height: 40px
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      font-weight: 500
+    }
+
+    button:hover {
+      border-color: var(--accent)
+    }
+
+    .tablebox {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px
+    }
+
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      min-width: 780px
+    }
+
+    th,
+    td {
+      padding: 6px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle
+    }
+
+    th {
+      font-size: .82rem;
+      font-weight: 500;
+      color: var(--muted);
+      background: var(--bg);
+      white-space: nowrap
+    }
+
+    td input {
+      padding: 5px 7px;
+      min-height: 34px;
+      border-color: transparent;
+      background: transparent
+    }
+
+    td input:hover,
+    td input:focus {
+      border-color: var(--line);
+      background: var(--surface)
+    }
+
+    td.n,
+    th.n {
+      text-align: right
+    }
+
+    td.n input {
+      text-align: right
+    }
+
+    .catrow td {
+      background: var(--bg);
+      font-weight: 700;
+      padding: 8px;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .catrow .sum {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: .9rem
+    }
+
+    .mat {
+      color: var(--mat)
+    }
+
+    .lab {
+      color: var(--lab)
+    }
+
+    .del {
+      border: 0;
+      background: none;
+      color: var(--danger);
+      padding: 4px 8px;
+      min-height: 32px
+    }
+
+    .empty {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--muted)
+    }
+
+    .price-summary,
+    .beam-preview {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px
+    }
+
+    .price-summary h2 {
+      font-size: 1rem;
+      margin: 0 0 10px
+    }
+
+    .beam-preview[hidden] {
+      display: none
+    }
+
+    .beam-preview summary {
+      font-weight: 700;
+      cursor: pointer
+    }
+
+    .beam-preview summary::marker {
+      color: var(--accent)
+    }
+
+    .beam-preview #fig-name {
+      color: var(--accent);
+      font-weight: 600
+    }
+
+    .preview-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px
+    }
+
+    .beam-preview .preview-help {
+      font-size: .80rem;
+      margin: 0;
+      color: var(--muted)
+    }
+
+    .preview-actions button {
+      flex: none;
+      min-height: 31px;
+      padding: 3px 8px;
+      font-size: .82rem
+    }
+
+    .diagram-panels figure {
+      margin: 8px 0 0;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 9px;
+      min-width: 0
+    }
+
+    .diagram-panels figcaption {
+      font-size: .86rem;
+      font-weight: 700;
+      color: var(--muted)
+    }
+
+    .section-preview {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px
+    }
+
+    .section-drawing {
+      min-width: 0
+    }
+
+    .section-dimensions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 3px 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--ink);
+      font-size: .85rem;
+      font-weight: 700
+    }
+
+    .section-dimensions li {
+      padding: 2px 4px;
+      border-radius: 4px;
+      white-space: nowrap
+    }
+
+    .diagram-panels .section-image {
+      height: clamp(175px, 28dvh, 260px);
+      max-height: none
+    }
+
+    .section-key,
+    .elevation-key {
+      color: var(--ink);
+      font-size: .87rem;
+      font-weight: 600;
+      overflow-wrap: anywhere
+    }
+
+    .section-key {
+      display: grid;
+      gap: 5px;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      list-style: none
+    }
+
+    .section-key li {
+      padding: 2px 4px;
+      border-radius: 4px
+    }
+
+    .section-key li.on,
+    .section-dimensions li.on,
+    .elevation-key.on {
+      background: var(--surface);
+      box-shadow: inset 2px 0 var(--accent)
+    }
+
+    .section-key .key-top,
+    .elevation-key .key-top {
+      color: var(--accent)
+    }
+
+    .section-key .key-links,
+    .elevation-key .key-links {
+      color: var(--mat)
+    }
+
+    .section-key .key-extra,
+    .elevation-key .key-extra {
+      color: var(--lab)
+    }
+
+    .diagram-panels .elevation-image {
+      max-height: clamp(115px, 22dvh, 195px)
+    }
+
+    .elevation-key {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      padding: 4px;
+      margin: 0
+    }
+
+    .elevation-key strong {
+      width: 100%
+    }
+
+    .preview-dialog {
+      width: min(1050px, calc(100% - 24px));
+      max-height: calc(100dvh - 24px);
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 15px;
+      background: var(--surface);
+      color: var(--ink)
+    }
+
+    .preview-dialog::backdrop {
+      background: #091116bb
+    }
+
+    .preview-dialog header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px
+    }
+
+    .preview-dialog h2 {
+      margin: 0;
+      font-size: 1.15rem
+    }
+
+    .preview-dialog .diagram-panels {
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+      align-items: start;
+      gap: 10px
+    }
+
+    .preview-dialog .section-image {
+      height: clamp(245px, 55vh, 440px)
+    }
+
+    .preview-dialog .elevation-image {
+      max-height: none
+    }
+
+    .line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 0
+    }
+
+    .line.pct {
+      align-items: center
+    }
+
+    .line.pct input {
+      width: 76px;
+      text-align: right
+    }
+
+    .rule {
+      border-top: 1px solid var(--line);
+      margin: 8px 0
+    }
+
+    .grand {
+      background: var(--total);
+      color: var(--total-ink);
+      border-radius: 6px;
+      padding: 12px;
+      margin-top: 10px
+    }
+
+    .grand b {
+      display: block;
+      font-size: 1.6rem;
+      line-height: 1.2
+    }
+
+    .grand small {
+      opacity: .8
+    }
+
+    .bar {
+      height: 8px;
+      border-radius: 4px;
+      background: var(--lab);
+      overflow: hidden;
+      margin: 6px 0 4px
+    }
+
+    .bar i {
+      display: block;
+      height: 100%;
+      background: var(--mat)
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: .82rem;
+      margin-top: 14px
+    }
+
+    .beam {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px
+    }
+
+    .beam h2 {
+      font-size: 1.05rem;
+      margin: 0 0 2px
+    }
+
+    .beam .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(195px, 100%), 1fr));
+      gap: 10px;
+      margin: 10px 0;
+      container-type: inline-size
+    }
+
+    .beam .grid>div:not(.gh) {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      min-width: 0
+    }
+
+    .beam .grid>div:not(.gh)>label {
+      align-self: end
+    }
+
+    .beam .grid :is(input, select) {
+      min-inline-size: 0;
+      height: 42px
+    }
+
+    @container (min-width:400px) {
+      .beam .grid>div:has(#b_sh) {
+        grid-column: span 2
+      }
+    }
+
+    .beam .gh {
+      grid-column: 1/-1;
+      font-weight: 700;
+      font-size: .9rem;
+      margin-top: 4px
+    }
+
+    .stirrup-controls {
+      grid-column: 1/-1;
+      min-inline-size: 0;
+      margin: 0;
+      padding: 7px 0 0;
+      border: 0;
+      container-type: inline-size
+    }
+
+    .stirrup-controls legend {
+      padding: 0;
+      font-size: .9rem;
+      font-weight: 700
+    }
+
+    .stirrup-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(9.25rem, 1.15fr);
+      gap: 10px
+    }
+
+    .stirrup-grid>div {
+      display: grid;
+      grid-template-rows: minmax(2.2em, 1fr) auto;
+      min-inline-size: 0
+    }
+
+    .stirrup-grid label {
+      align-self: end
+    }
+
+    .stirrup-grid :is(input, select) {
+      min-inline-size: 0;
+      height: 42px
+    }
+
+    .stirrup-controls .sub {
+      margin: 7px 0 0;
+      font-size: .8rem
+    }
+
+    @container (max-width:34rem) {
+      .stirrup-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+      }
+    }
+
+    @container (max-width:17rem) {
+      .stirrup-grid {
+        grid-template-columns: minmax(0, 1fr)
+      }
+
+      .stirrup-grid>div {
+        grid-template-rows: auto auto
+      }
+    }
+
+    #nav {
+      margin-bottom: 16px
+    }
+
+    .grp {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px
+    }
+
+    .tiles {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+      gap: 8px
+    }
+
+    .tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 10px 6px;
+      text-align: center;
+      font-size: .85rem;
+      line-height: 1.25
+    }
+
+    .tile span {
+      display: flex
+    }
+
+    .ic {
+      width: 1.3em;
+      height: 1.3em;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vertical-align: -.25em
+    }
+
+    .ic .f {
+      fill: currentColor;
+      fill-opacity: .16
+    }
+
+    .tile .ic {
+      width: 32px;
+      height: 32px
+    }
+
+    .tile:not(.on) .ic {
+      color: var(--accent)
+    }
+
+    .tile.on .ic .f {
+      fill-opacity: .3
+    }
+
+    .grp .ic {
+      width: 20px;
+      height: 20px;
+      vertical-align: -4px
+    }
+
+    td .ic {
+      width: 18px;
+      height: 18px;
+      vertical-align: -4px
+    }
+
+    .tile.on {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-ink)
+    }
+
+    .fig svg {
+      width: 100%;
+      height: auto;
+      max-height: 300px;
+      display: block
+    }
+
+    .fig text {
+      font: 12px "Sarabun", sans-serif;
+      fill: var(--ink)
+    }
+
+    .fig .ln {
+      stroke: var(--ink);
+      fill: none;
+      stroke-width: 1.5
+    }
+
+    .fig .cn {
+      fill: var(--line);
+      stroke: var(--ink);
+      stroke-width: 1.2
+    }
+
+    .fig .section-dimension-line {
+      stroke: var(--muted);
+      stroke-width: 1;
+      fill: none;
+      vector-effect: non-scaling-stroke
+    }
+
+    .fig .tb {
+      fill: var(--accent);
+      stroke: var(--accent)
+    }
+
+    .fig .tl {
+      stroke: var(--accent);
+      fill: none;
+      stroke-width: 2.5
+    }
+
+    .fig .st {
+      stroke: var(--mat);
+      fill: none;
+      stroke-width: 1.2
+    }
+
+    .fig .sp {
+      stroke: var(--lab);
+      fill: none;
+      stroke-width: 3
+    }
+
+    .fig .bu {
+      stroke: var(--danger);
+      fill: none;
+      stroke-width: 2.5
+    }
+
+    .fig .t1 {
+      fill: var(--accent)
+    }
+
+    .fig .t2 {
+      fill: var(--mat)
+    }
+
+    .fig .t3 {
+      fill: var(--lab)
+    }
+
+    .fig .t4 {
+      fill: var(--danger)
+    }
+
+    .fig svg.hl [data-f]:not(.on) {
+      opacity: .25
+    }
+
+    .fig [data-f].on * {
+      stroke-width: 4
+    }
+
+    .fig [data-f].on text {
+      font-weight: 700
+    }
+
+    .fig .section-bar,
+    .fig [data-f].on .section-bar {
+      stroke: none
+    }
+
+    .fig .section-extra {
+      fill: var(--lab)
+    }
+
+    .fig .section-link,
+    .fig [data-f].on .section-link {
+      stroke-width: var(--link-width);
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .fig [data-f].on :is(.section-bar, .section-link) {
+      filter: drop-shadow(0 0 2px currentColor)
+    }
+
+    .section-notes {
+      margin: 4px 0 8px;
+      font-size: .85rem;
+      color: var(--danger)
+    }
+
+    .section-notes p {
+      margin: 2px 0
+    }
+
+    .sprow {
+      display: flex;
+      gap: 8px;
+      align-items: end;
+      margin-bottom: 6px
+    }
+
+    .sprow div {
+      flex: 1
+    }
+
+    .bres {
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-top: 6px
+    }
+
+    .bres table {
+      min-width: 0
+    }
+
+    .bres td {
+      padding: 3px 6px;
+      border: 0
+    }
+
+    @media (max-width:860px) {
+
+      .layout,
+      .layout.beam-open {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px
+      }
+
+      .right-rail {
+        display: contents
+      }
+
+      .layout>section {
+        grid-row: 2
+      }
+
+      .beam-preview {
+        grid-column: 1;
+        grid-row: 1
+      }
+
+      .price-summary {
+        grid-column: 1;
+        grid-row: 3
+      }
+
+      .meta {
+        grid-template-columns: 1fr 1fr
+      }
+
+      .meta div:first-child {
+        grid-column: 1/-1
+      }
+    }
+
+    @media (max-width:640px) {
+      .preview-dialog .diagram-panels {
+        grid-template-columns: minmax(0, 1fr)
+      }
+
+      .preview-dialog .section-image {
+        height: clamp(230px, 44vh, 340px)
+      }
+    }
+
+    @media print {
+
+      #nav,
+      .beam,
+      .beam-preview,
+      .preview-dialog,
+      .tools,
+      .del,
+      aside .note,
+      #themeBtn {
+        display: none
+      }
+
+      body {
+        background: #fff;
+        color: #000
+      }
+
+      .layout,
+      .layout.beam-open {
+        display: block
+      }
+
+      .right-rail {
+        display: block;
+        position: static;
+        max-height: none;
+        overflow: visible
+      }
+    }
+
+    .trace {
+      margin: 5px 0 0;
+      font-size: .82rem;
+      color: var(--muted);
+      white-space: normal
+    }
+
+    .trace summary {
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 700
+    }
+
+    .trace p {
+      margin: 5px 0
+    }
+
+    .trace ul {
+      padding-inline-start: 18px;
+      margin: 5px 0
+    }
+
+    .trace li {
+      margin: 3px 0;
+      overflow-wrap: anywhere
+    }
+
+    #beam-sync-note {
+      margin: 6px 0 0
+    }
+
+    /* ===== design refresh (Modern Engineering SaaS UI/UX) ===== */
+    .fig .dim-t {
+      font-size: 13px;
+      font-weight: 700;
+      fill: var(--ink)
+    }
+
+    :root {
+      color-scheme: light;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, .10);
+      --line-strong: rgba(15, 23, 42, .17);
+      --accent: #0284c7;
+      --accent-2: #0ea5e9;
+      --accent-ink: #ffffff;
+      --link: #0369a1;
+      --link-visited: #6d28d9;
+      --soft: rgba(2, 132, 199, .08);
+      --navy: #0f172a;
+      --amber: #f59e0b;
+      --mat: #059669;
+      --lab: #d97706;
+      --danger: #dc2626;
+      --sh: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 20px -4px rgba(15, 23, 42, .07);
+      --sh-lg: 0 12px 30px -8px rgba(15, 23, 42, .14)
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #0b111b;
+        --surface: #111a27;
+        --surface-2: #162233;
+        --ink: #f1f5f9;
+        --muted: #94a3b8;
+        --line: rgba(148, 163, 184, .14);
+        --line-strong: rgba(148, 163, 184, .24);
+        --accent: #38bdf8;
+        --accent-2: #22d3ee;
+        --accent-ink: #07131e;
+        --link: #7dd3fc;
+        --link-visited: #c4b5fd;
+        --soft: rgba(56, 189, 248, .10);
+        --navy: #162436;
+        --amber: #fbbf24;
+        --mat: #34d399;
+        --lab: #fbbf24;
+        --danger: #f87171;
+        --sh: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px -6px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .04);
+        --sh-lg: 0 18px 40px -10px rgba(0, 0, 0, .65)
+      }
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0b111b;
+      --surface: #111a27;
+      --surface-2: #162233;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(148, 163, 184, .14);
+      --line-strong: rgba(148, 163, 184, .24);
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --accent-ink: #07131e;
+      --link: #7dd3fc;
+      --link-visited: #c4b5fd;
+      --soft: rgba(56, 189, 248, .10);
+      --navy: #162436;
+      --amber: #fbbf24;
+      --mat: #34d399;
+      --lab: #fbbf24;
+      --danger: #f87171;
+      --sh: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px -6px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .04);
+      --sh-lg: 0 18px 40px -10px rgba(0, 0, 0, .65)
+    }
+
+    a {
+      color: var(--link);
+      font-weight: 500;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1.5px
+    }
+
+    a,
+    a:link {
+      color: var(--link)
+    }
+
+    a:visited {
+      color: var(--link-visited)
+    }
+
+    a:hover {
+      filter: brightness(1.15)
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px
+    }
+
+    body {
+      font-family: "IBM Plex Sans Thai", "Inter", "Sarabun", system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased
+    }
+
+    .wrap {
+      padding-top: 18px
+    }
+
+    .hero {
+      position: relative;
+      margin: 0 0 20px;
+      padding: 24px 24px 22px;
+      border-radius: 18px;
+      color: #f8fafc;
+      background: linear-gradient(135deg, #0b192c 0%, #102a43 55%, #0c3547 100%);
+      border: 1px solid rgba(255, 255, 255, .10);
+      overflow: hidden;
+      box-shadow: var(--sh-lg)
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle at 85% 15%, rgba(56, 189, 248, .20), transparent 44%), radial-gradient(circle at 12% 85%, rgba(245, 158, 11, .14), transparent 42%), radial-gradient(rgba(255, 255, 255, .08) 1px, transparent 1px);
+      background-size: auto, auto, 22px 22px;
+      pointer-events: none
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #38bdf8, #22d3ee 55%, #f59e0b)
+    }
+
+    .hero>* {
+      position: relative
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .76rem;
+      font-weight: 600;
+      letter-spacing: .01em;
+      padding: 4px 11px;
+      border-radius: 999px;
+      color: #bae6fd;
+      background: rgba(56, 189, 248, .14);
+      border: 1px solid rgba(56, 189, 248, .28);
+      margin-bottom: 10px
+    }
+
+    .hero h1 {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #fff;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -.015em;
+      margin: 0
+    }
+
+    .hero h1::before {
+      content: "";
+      flex: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, .25);
+      background: linear-gradient(145deg, #163a59, #0e273d) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbbf24' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V5M20 20V5M4 5h16M4 12h16M2 20h20'/%3E%3C/svg%3E") center/24px no-repeat
+    }
+
+    .hero .sub {
+      color: rgba(241, 245, 249, .78);
+      margin: 8px 0 16px;
+      font-size: .95rem
+    }
+
+    .hero .meta {
+      margin: 0;
+      background: rgba(255, 255, 255, .06);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 12px;
+      padding: 12px 14px
+    }
+
+    .hero label {
+      color: rgba(226, 232, 240, .82);
+      font-size: .82rem
+    }
+
+    .hero input,
+    .hero select {
+      background: rgba(15, 23, 42, .45);
+      border-color: rgba(255, 255, 255, .20);
+      color: #fff
+    }
+
+    .hero input:hover,
+    .hero select:hover {
+      border-color: rgba(125, 211, 252, .55)
+    }
+
+    .hero select option {
+      color: #0f172a;
+      background: #fff
+    }
+
+    .hero input:focus,
+    .hero select:focus {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, .28)
+    }
+
+    input,
+    select {
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line-strong);
+      transition: border-color .15s, box-shadow .15s, background .15s
+    }
+
+    ::placeholder {
+      color: #94a3b8;
+      opacity: 1;
+      font-style: italic
+    }
+
+    .hero ::placeholder {
+      color: rgba(226, 232, 240, .48)
+    }
+
+    :root[data-theme="dark"] ::placeholder {
+      color: #64748b
+    }
+
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) ::placeholder {
+        color: #64748b
+      }
+    }
+
+    input:hover,
+    select:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong))
+    }
+
+    input:focus,
+    select:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+      outline: 0
+    }
+
+    label {
+      font-weight: 500;
+      font-size: .83rem
+    }
+
+    button {
+      border-radius: 10px;
+      font-weight: 500;
+      border-color: var(--line-strong);
+      background: var(--surface);
+      transition: background .15s, border-color .15s, transform .12s, box-shadow .15s, filter .15s
+    }
+
+    button:hover {
+      background: var(--surface-2);
+      border-color: var(--accent)
+    }
+
+    button:active {
+      transform: translateY(1px)
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-ink);
+      border-color: transparent;
+      font-weight: 600;
+      box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 28%, transparent)
+    }
+
+    button.primary:hover {
+      filter: brightness(1.07);
+      border-color: transparent;
+      box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 36%, transparent)
+    }
+
+    #nav {
+      margin-bottom: 20px
+    }
+
+    .grp {
+      display: inline-flex;
+      max-width: 100%;
+      overflow-x: auto;
+      gap: 4px;
+      padding: 5px;
+      margin-bottom: 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--sh)
+    }
+
+    .grp button {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 15px;
+      border-radius: 10px
+    }
+
+    .grp button:hover {
+      background: var(--surface-2);
+      color: var(--ink)
+    }
+
+    .grp button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: var(--accent-ink);
+      font-weight: 600;
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 30%, transparent)
+    }
+
+    .tiles {
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 10px
+    }
+
+    .tile {
+      position: relative;
+      justify-content: flex-start;
+      gap: 8px;
+      min-height: 106px;
+      padding: 14px 8px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 500;
+      font-size: .84rem;
+      box-shadow: var(--sh)
+    }
+
+    .tile span {
+      display: flex;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--soft);
+      align-items: center;
+      justify-content: center;
+      transition: background .15s, transform .15s
+    }
+
+    .tile .ic {
+      width: 24px;
+      height: 24px
+    }
+
+    .tile:hover {
+      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+      box-shadow: var(--sh-lg)
+    }
+
+    .tile.on {
+      background: linear-gradient(145deg, #0f172a, #17344d);
+      border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+      color: #fff;
+      font-weight: 600;
+      box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--accent) 40%, rgba(15, 23, 42, .45))
+    }
+
+    .tile.on span {
+      background: rgba(56, 189, 248, .18)
+    }
+
+    .tile.on .ic {
+      color: var(--amber)
+    }
+
+    .tile.on::after {
+      content: "";
+      position: absolute;
+      left: 22%;
+      right: 22%;
+      bottom: 0;
+      height: 3px;
+      border-radius: 3px 3px 0 0;
+      background: var(--amber)
+    }
+
+    .tbadge {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-style: normal;
+      font-size: .72rem;
+      font-weight: 700;
+      line-height: 20px;
+      text-align: center;
+      background: var(--soft);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent)
+    }
+
+    .tbadge[hidden] {
+      display: none
+    }
+
+    .tile.on .tbadge {
+      background: var(--amber);
+      color: #0f172a;
+      border-color: transparent
+    }
+
+    .beam,
+    .price-summary,
+    .beam-preview,
+    .tablebox {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      box-shadow: var(--sh)
+    }
+
+    .beam {
+      border-left-width: 1px;
+      border-top: 3px solid var(--accent);
+      padding: 20px 22px 22px
+    }
+
+    .beam h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0 0 3px
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 4px
+    }
+
+    .card-head>div:first-child {
+      flex: 1 1 280px;
+      min-width: 0
+    }
+
+    .card-head .head-ex {
+      flex: 0 1 275px;
+      min-width: 210px
+    }
+
+    .card-head .head-ex select {
+      min-height: 38px;
+      font-size: .88rem
+    }
+
+    .beam .grid input[readonly] {
+      background: var(--soft);
+      border-style: dashed;
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+      color: var(--accent);
+      font-weight: 600;
+      cursor: default
+    }
+
+    .std-pill {
+      display: inline-block;
+      font-size: .68rem;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--accent);
+      margin-left: 5px;
+      vertical-align: 1px;
+      white-space: nowrap
+    }
+
+    #btabs button,
+    [data-stab],
+    [data-ftab] {
+      min-height: 36px;
+      padding: 5px 13px;
+      font-size: .88rem;
+      border-radius: 10px
+    }
+
+    #sAddG,
+    #sAddF,
+    #btabs [data-t="new"] {
+      border-style: dashed;
+      color: var(--accent)
+    }
+
+    .beam .gh {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      font-size: .92rem
+    }
+
+    .beam .gh::before {
+      content: "";
+      width: 4px;
+      height: 15px;
+      border-radius: 2px;
+      background: var(--amber);
+      flex: none
+    }
+
+    .beam .gh .del {
+      margin-left: auto;
+      font-size: .8rem;
+      min-height: 28px;
+      padding: 2px 10px;
+      border-radius: 8px;
+      border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
+      background: var(--surface-2)
+    }
+
+    .gh-hint {
+      font-size: .82rem;
+      color: var(--muted);
+      background: var(--surface-2);
+      border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      border-radius: 0 8px 8px 0;
+      padding: 7px 11px;
+      margin: 6px 0 8px;
+      line-height: 1.45
+    }
+
+    .gh-hint b {
+      color: var(--ink);
+      font-weight: 600
+    }
+
+    .sprow {
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px
+    }
+
+    .sprow .del {
+      min-height: 40px;
+      border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--line));
+      border-radius: 10px;
+      background: var(--surface)
+    }
+
+    .bres {
+      background: var(--soft);
+      border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin-top: 10px
+    }
+
+    .bres td {
+      padding: 6px 4px;
+      border-bottom: 1px dashed color-mix(in srgb, var(--accent) 26%, var(--line))
+    }
+
+    .bres td.n {
+      font-weight: 600
+    }
+
+    .bres tr:last-child td {
+      border-bottom: 0;
+      border-top: 2px solid var(--accent);
+      padding-top: 9px;
+      font-size: 1.02rem;
+      font-weight: 700
+    }
+
+    .tablebox {
+      overflow: hidden
+    }
+
+    .tablebox>table {
+      display: table
+    }
+
+    @media (max-width:860px) {
+      .tablebox {
+        overflow-x: auto
+      }
+    }
+
+    th {
+      padding: 11px 10px;
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 600;
+      border-bottom: 2px solid color-mix(in srgb, var(--accent) 40%, var(--line))
+    }
+
+    td {
+      padding: 8px 10px
+    }
+
+    tbody tr {
+      transition: background .12s
+    }
+
+    tbody tr:hover td {
+      background: color-mix(in srgb, var(--accent) 4%, transparent)
+    }
+
+    td input[readonly] {
+      color: var(--muted);
+      cursor: default
+    }
+
+    .catrow td {
+      background: var(--soft);
+      font-size: .92rem
+    }
+
+    .catrow td:first-child {
+      box-shadow: inset 4px 0 0 var(--accent)
+    }
+
+    td.empty {
+      padding: 36px 20px;
+      text-align: center;
+      white-space: normal
+    }
+
+    .trace {
+      margin: 6px 0 2px;
+      padding-left: 10px;
+      border-left: 2px solid color-mix(in srgb, var(--accent) 50%, transparent);
+      font-size: .81rem;
+      color: var(--muted);
+      white-space: normal
+    }
+
+    .right-rail {
+      scrollbar-width: thin;
+      padding: 2px 6px 18px 2px;
+      gap: 14px
+    }
+
+    .beam-preview {
+      padding: 16px 18px
+    }
+
+    .preview-actions button {
+      border-radius: 8px;
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: .8rem
+    }
+
+    .diagram-panels figure {
+      border-radius: 12px;
+      background: var(--surface-2);
+      padding: 11px
+    }
+
+    .preview-dialog {
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: var(--sh-lg)
+    }
+
+    .preview-dialog::backdrop {
+      background: rgba(7, 13, 24, .72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px)
+    }
+
+    .preview-dialog .sfig {
+      margin: 0;
+      max-width: none
+    }
+
+    .price-summary {
+      padding: 18px 20px
+    }
+
+    .price-summary h2 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.05rem;
+      font-weight: 700
+    }
+
+    .price-summary h2::before {
+      content: "";
+      width: 4px;
+      height: 16px;
+      border-radius: 2px;
+      background: var(--amber)
+    }
+
+    .bar {
+      height: 10px;
+      border-radius: 999px
+    }
+
+    .bar i {
+      transition: width .3s ease
+    }
+
+    .bar-split {
+      font-size: .76rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 4px
+    }
+
+    .grand {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #0f172a 0%, #155e75 100%);
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, .25);
+      border-radius: 14px;
+      padding: 16px 18px 18px;
+      box-shadow: 0 10px 24px -8px rgba(15, 23, 42, .45)
+    }
+
+    .grand::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #38bdf8, #fbbf24)
+    }
+
+    .grand b {
+      color: #fff;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -.015em;
+      margin: 4px 0
+    }
+
+    .grand #sPerSqm:not(:empty) {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .14);
+      font-size: .78rem;
+      opacity: 1
+    }
+
+    #msg {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      margin: 0;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, .35);
+      box-shadow: var(--sh-lg);
+      font-size: .9rem;
+      font-weight: 500;
+      max-width: min(420px, calc(100vw - 40px))
+    }
+
+    #msg:empty {
+      display: none
+    }
+
+    .sfig {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 10px 0 0;
+      max-width: none
+    }
+
+    .sfig svg {
+      width: 100%;
+      height: auto;
+      display: block
+    }
+
+    .sfig text {
+      font-size: 11px;
+      fill: var(--ink);
+      font-family: inherit;
+      transition: fill .18s
+    }
+
+    .sfig .sp {
+      fill: var(--soft);
+      stroke: var(--muted);
+      stroke-width: 1.2;
+      transition: fill .18s, stroke .18s, stroke-width .18s
+    }
+
+    .sfig .dl {
+      fill: none;
+      stroke: var(--muted);
+      stroke-width: 1.4;
+      transition: stroke .18s, stroke-width .18s
+    }
+
+    .sfig .ld {
+      fill: none;
+      stroke: var(--muted);
+      stroke-width: .8;
+      stroke-dasharray: 3 2
+    }
+
+    .sfig .gnd {
+      stroke: var(--ink);
+      stroke-width: 2;
+      fill: none
+    }
+
+    .sfig path.dl.done {
+      stroke: #10b981;
+      stroke-width: 2.2
+    }
+
+    .sfig text.done {
+      fill: #10b981;
+      font-weight: 700
+    }
+
+    .sfig .sp.done {
+      fill: rgba(16, 185, 129, .28);
+      stroke: #10b981
+    }
+
+    .sfig path.dl.on {
+      stroke: #f59e0b;
+      stroke-width: 3
+    }
+
+    .sfig text.on {
+      fill: #f59e0b;
+      font-weight: 700
+    }
+
+    .sfig .sp.on {
+      fill: rgba(245, 158, 11, .45);
+      stroke: #f59e0b;
+      stroke-width: 2.5
+    }
+
+    .sfig-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: .76rem;
+      color: var(--muted);
+      margin: 8px 0 0
+    }
+
+    .sfig-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .sfig-legend b {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px
+    }
+
+    .sfig-title {
+      font-size: .88rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0 0 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px
+    }
+
+    .sfig-title::before {
+      content: "";
+      width: 4px;
+      height: 13px;
+      border-radius: 2px;
+      background: var(--amber);
+      flex: none
+    }
+
+    .sfig-sub {
+      font-size: .78rem;
+      color: var(--muted);
+      margin: 0 0 8px;
+      line-height: 1.4
+    }
+
+    @media (max-width:640px) {
+      .hero {
+        padding: 18px 16px 20px
+      }
+
+      .hero h1 {
+        font-size: 1.35rem
+      }
+
+      .beam {
+        padding: 16px 16px 18px
+      }
+
+      .tiles {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: 108px;
+        overflow-x: auto;
+        padding-bottom: 6px
+      }
+
+      #msg {
+        left: 14px;
+        right: 14px;
+        bottom: 14px;
+        text-align: center
+      }
+    }
+
+    @media print {
+
+      #msg,
+      #printBtn {
+        display: none
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <span class="hero-badge">BOQ &amp; ถอดปริมาณ · เกณฑ์กรมบัญชีกลาง</span>
+      <h1>โปรแกรมประมาณราคางานก่อสร้าง</h1>
+      <p class="sub">เพิ่มรายการงาน ใส่ปริมาณ และราคาต่อหน่วยของวัสดุและค่าแรง ระบบรวมยอดให้อัตโนมัติ</p>
+
+      <div class="meta">
+        <div><label for="pname">ชื่อโครงการ</label><input id="pname" value="บ้านพักอาศัย 2 ชั้น"
+            placeholder="เช่น บ้านพักอาศัย 2 ชั้น"></div>
+        <div><label for="area">พื้นที่ใช้สอย (ตร.ม.)</label><input id="area" type="number" min="0" value="150"></div>
+        <div><label for="theme">ธีม</label><select id="theme">
+            <option value="auto">ตามอุปกรณ์</option>
+            <option value="light">สว่าง</option>
+            <option value="dark">มืด</option>
+          </select></div>
+      </div>
+    </header>
+
+    <nav id="nav" aria-label="หมวดงาน"></nav>
+    <div class="layout" id="work-layout">
+      <section>
+        <div class="beam" id="beamCard">
+          <div class="card-head">
+            <div>
+              <h2>ถอดปริมาณงานคาน (ตามวิธีในหนังสือ บทที่ 6)</h2>
+              <div class="sub" style="margin:0;font-size:.88rem">ค่าตั้งต้นคือตัวอย่างที่ 6.3 (คาน B1) ในหนังสือ
+                กรอกข้อมูลคานของคุณแทนได้เลย ราคาไปใส่ในตารางด้านล่างทีหลังได้</div>
+            </div>
+            <div class="head-ex"><select id="bex" aria-label="ตัวอย่างคาน">
+              <option value="">โหลดตัวอย่าง (เพิ่มเป็นแถบใหม่)</option>
+              <optgroup label="ตัวอย่างจากหนังสือ">
+                <option value="gb1">ตัวอย่าง 6.1 GB1 คานคอดิน</option>
+                <option value="gb2">ตัวอย่าง 6.2 GB2 มีเหล็กคอม้า</option>
+                <option value="b1">ตัวอย่าง 6.3 B1 คานชั้นบน มีเหล็กเสริมพิเศษ</option>
+              </optgroup>
+              <optgroup label="ตัวอย่างจากภาพหน้าตัด">
+                <option value="detail1">ภาพ 1 · 0.20 × 0.40 ม. · เสริมกลาง 3/4L · ปลอก RB6 @ 0.15 ม.</option>
+                <option value="detail2">ภาพ 2 · 0.20 × 0.45 ม. · เหล็ก 5+5 เส้น · ปลอก RB9 @ 0.15 ม.</option>
+              </optgroup>
+            </select></div>
+          </div>
+          <div id="bref" class="sub" style="font-size:.85rem;margin:6px 0 0"></div>
+          <p id="beam-sync-note" class="sub"></p>
+          <div class="tools" id="btabs" style="margin:10px 0 0"></div>
+          <div class="grid" id="bform"></div>
+          <div class="gh">ช่วงคาน (L = ความยาวจากศูนย์กลางเสาถึงศูนย์กลางเสา)</div>
+          <div id="spans"></div>
+          <button id="bSpan" style="margin-bottom:8px">เพิ่มช่วงคาน</button>
+          <div class="bres" id="bres"></div>
+          <div class="tools" style="margin:10px 0 0"><button class="primary"
+              id="bAdd">เพิ่มคานนี้ลงตาราง</button><button id="bAll">เพิ่มทุกคานลงตาราง</button></div>
+        </div>
+        <div class="beam" id="soilCard" style="display:none">
+          <div class="card-head">
+            <div>
+              <h2>ถอดปริมาณงานดิน (ตามวิธีในหนังสือ บทที่ 3)</h2>
+              <div class="sub" style="margin:0;font-size:.88rem">ขุดดินฐานราก → ถมดินกลับคืน → ถมปรับระดับ
+                กรอกขนาดแล้วระบบคำนวณให้ทันที กด “ส่งงานดินลงตาราง” เพื่อนำปริมาณไปใส่ในตารางด้านล่าง</div>
+            </div>
+            <div class="head-ex"><select id="sex" aria-label="ตัวอย่างงานดิน">
+              <option value="">โหลดตัวอย่างจากหนังสือ (เพิ่มแถบใหม่)</option>
+              <option value="e31">ตัวอย่าง 3.1 ขุดฐานราก เผื่อ 30%</option>
+              <option value="e32">ตัวอย่าง 3.2 บ่อดักไขมัน</option>
+              <option value="e33">ตัวอย่าง 3.3 ขุดฐานราก เผื่อที่ทำงาน 0.50 ม.</option>
+              <option value="e35">ตัวอย่าง 3.5 ถมบ่อกลม ดินลูกรัง</option>
+              <option value="e36">ตัวอย่าง 3.6 ถมหลุมทรงตัดปลาย</option>
+            </select></div>
+          </div>
+          <div id="sbody"></div>
+          <div class="bres" id="sres"></div>
+          <p class="sub" id="snote" style="font-size:.82rem;margin:6px 0 0"></p>
+          <div class="tools" style="margin:10px 0 0"><button class="primary" id="sAdd">ส่งงานดินลงตาราง</button></div>
+        </div>
+        <div id="catNote" class="sub" style="font-size:.9rem;margin:0 0 10px"></div>
+        <div id="sumBox"></div>
+        <div class="tools">
+          <select id="preset" aria-label="เลือกรายการงานสำเร็จรูป"></select>
+          <button class="primary" id="addPreset">เพิ่มรายการที่เลือก</button>
+          <button id="addBlank">เพิ่มแถวว่าง</button>
+        </div>
+        <div class="tablebox">
+          <table>
+            <thead>
+              <tr>
+                <th>รายการงาน</th>
+                <th>หน่วย</th>
+                <th class="n">ปริมาณ</th>
+                <th class="n">วัสดุ/หน่วย</th>
+                <th class="n">แรง/หน่วย</th>
+                <th class="n">รวมวัสดุ</th>
+                <th class="n">รวมแรง</th>
+                <th class="n">รวม</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="tools" style="margin-top:12px">
+          <button id="copyCsv">คัดลอกเป็น CSV</button>
+          <button id="printBtn" type="button">พิมพ์ / บันทึก PDF</button>
+          <button id="clearAll">ล้างทั้งหมด</button>
+          <span id="msg" class="sub" style="margin:0;align-self:center" role="status"></span>
+        </div>
+      </section>
+
+      <div class="right-rail">
+        <details id="beam-preview" class="beam-preview" open hidden>
+          <summary>รูปประกอบคาน <span id="fig-name"></span></summary>
+          <div class="preview-actions">
+            <p class="preview-help">เลือกช่องกรอกเพื่อดูตำแหน่งในรูป</p><button id="preview-expand" type="button"
+              aria-haspopup="dialog">ขยายรูป</button>
+          </div>
+          <div id="fig" class="fig diagram-panels"></div>
+        </details>
+        <details id="soil-preview" class="beam-preview" open hidden>
+          <summary>รูปประกอบงานดิน</summary>
+          <div class="preview-actions"><p class="preview-help">คลิกช่องกรอกเพื่อดูตำแหน่งในรูป</p><button id="soil-expand" type="button" aria-haspopup="dialog">ขยายรูป</button></div>
+          <div id="sfigbox"></div>
+        </details>
+        <aside class="price-summary">
+          <h2>สรุปราคา</h2>
+          <div class="line"><span class="mat">ค่าวัสดุ</span><b id="sMat">0</b></div>
+          <div class="line"><span class="lab">ค่าแรง</span><b id="sLab">0</b></div>
+          <div class="bar"><i id="bar" style="width:50%"></i></div>
+          <div class="bar-split" id="barSplit"></div>
+          <div class="line"><span>รวมต้นทุนโดยตรง</span><b id="sDirect">0</b></div>
+          <div class="rule"></div>
+          <div class="line pct"><label for="ovh" style="margin:0">ค่าดำเนินการและกำไร (%)</label><input id="ovh"
+              type="number" min="0" step="0.5" value="12"></div>
+          <div class="line pct"><label for="cont" style="margin:0">สำรองเผื่อราคาผันผวน (%)</label><input id="cont"
+              type="number" min="0" step="0.5" value="3"></div>
+          <div class="line"><span>ราคาก่อนภาษี</span><b id="sPre">0</b></div>
+          <div class="line pct"><label for="vat" style="margin:0">ภาษีมูลค่าเพิ่ม (%)</label><input id="vat"
+              type="number" min="0" step="0.5" value="7"></div>
+          <div class="grand"><small>ราคารวมทั้งสิ้น (บาท)</small><b id="sTotal">0</b><small id="sPerSqm"></small></div>
+          <p class="note">ราคาในรายการสำเร็จรูปเป็นตัวเลขตั้งต้นเพื่อประกอบการประมาณเท่านั้น
+            โปรดแก้ไขให้ตรงกับราคาตลาดและพื้นที่ของคุณ ข้อมูลถูกบันทึกในเบราว์เซอร์นี้อัตโนมัติ</p>
+        </aside>
+      </div>
+    </div>
+  </div>
+  <dialog id="preview-dialog" class="preview-dialog" aria-labelledby="preview-dialog-title">
+    <header>
+      <h2 id="preview-dialog-title">รูปประกอบคาน</h2>
+      <form method="dialog"><button>ปิด</button></form>
+    </header>
+    <div id="preview-dialog-fig" class="fig diagram-panels"></div>
+  </dialog>
+
+  <script>
+    const PRESETS = `งานดิน|ขุดดิน|ลบ.ม.|0|180;งานดิน|ถมดินบดอัดแน่น|ลบ.ม.|250|120;งานดิน|ถมทรายอัดน้ำ|ลบ.ม.|350|120;งานฐานราก|คอนกรีตหยาบรองพื้น|ลบ.ม.|2000|700;งานฐานราก|คอนกรีตโครงสร้างฐานราก|ลบ.ม.|2500|900;งานฐานราก|ไม้แบบฐานราก|ตร.ม.|100|150;งานเสา|คอนกรีตเสา|ลบ.ม.|2500|900;งานเสา|ไม้แบบเสา|ตร.ม.|100|150;งานคาน|คอนกรีตคาน|ลบ.ม.|2500|900;งานคาน|ไม้แบบคาน|ตร.ม.|100|150;งานพื้น|คอนกรีตพื้น|ลบ.ม.|2500|900;งานพื้น|ไม้แบบพื้น|ตร.ม.|100|150;งานพื้น|พื้นสำเร็จรูป|ตร.ม.|450|150;งานบันได|คอนกรีตบันได|ลบ.ม.|2500|1000;งานบันได|ไม้แบบบันได|ตร.ม.|120|200;เหล็กเสริมกรมบัญชีกลาง|เหล็กเส้นกลม RB|กก.|25|9;เหล็กเสริมกรมบัญชีกลาง|เหล็กข้ออ้อย DB|กก.|25|9;เหล็กเสริมกรมบัญชีกลาง|ลวดผูกเหล็ก|กก.|40|0;งานหลังคา|โครงหลังคาเหล็ก|ตร.ม.|450|200;งานหลังคา|กระเบื้องมุงหลังคา|ตร.ม.|350|120;งานหลังคา|ครอบสันหลังคา|ม.|120|40;งานผนัง|ก่ออิฐมวลเบา|ตร.ม.|190|100;งานผนัง|ฉาบปูนเรียบ|ตร.ม.|70|90;งานพื้นและกระเบื้อง|ปูกระเบื้องพื้น|ตร.ม.|450|220;งานพื้นและกระเบื้อง|ปูกระเบื้องผนังห้องน้ำ|ตร.ม.|400|250;งานฝ้าเพดาน|ฝ้ายิปซัมฉาบเรียบ|ตร.ม.|380|180;งานประตูหน้าต่าง|ประตู-หน้าต่างอลูมิเนียม|ตร.ม.|2200|350;งานประตูหน้าต่าง|ประตูไม้|บาน|2500|500;งานทาสี|ทาสีภายใน|ตร.ม.|45|40;งานทาสี|ทาสีภายนอก|ตร.ม.|60|45;งานสุขภัณฑ์|ชุดสุขภัณฑ์ห้องน้ำ|ชุด|4500|700;ระบบไฟฟ้า|เดินท่อและสายไฟฟ้า|จุด|450|350;ระบบไฟฟ้า|ตู้ควบคุมไฟฟ้า|ชุด|2500|800;ระบบไฟฟ้า|โคมไฟ|ชุด|600|200;ระบบประปา|เดินท่อประปา|จุด|600|400;ระบบประปา|ถังเก็บน้ำ|ใบ|4500|500;ระบบสุขาภิบาล|ท่อระบายน้ำ PVC|ม.|120|60;ระบบสุขาภิบาล|บ่อเกรอะ-บ่อซึม|ชุด|9000|3000;ระบบปรับอากาศ|ติดตั้งเครื่องปรับอากาศ|เครื่อง|15000|2500`.split(";").map(x => { const a = x.split("|"); return [a[0], a[1], a[2], +a[3], +a[4]] });
+    const KEY = "boq-estimator-v1";
+    let uid = Date.now(), S;
+    try { S = JSON.parse(localStorage.getItem(KEY) || "null") } catch (e) { S = null }
+    if (!S || !Array.isArray(S.rows)) { S = { rows: [], vals: {} } }
+    uid = S.rows.reduce((next, row) => Number.isSafeInteger(row.id) ? Math.max(next, row.id + 1) : next, uid);
+    function mk(p, q) { return { id: uid++, cat: p[0], name: p[1], unit: p[2], qty: q || 0, mat: p[3], lab: p[4] } }
+    const $ = id => document.getElementById(id);
+    const f = n => (Math.round(n * 100) / 100).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true } catch (e) { return false } }
+    function save() { S.vals = { pname: $("pname").value, area: $("area").value, ovh: $("ovh").value, cont: $("cont").value, vat: $("vat").value, theme: $("theme").value }; return persist() }
+    function loadVals() { const v = S.vals || {}; for (const k in v) { if ($(k) && v[k] !== undefined) $(k).value = v[k] } applyTheme() }
+    function applyTheme() { const t = $("theme").value, r = document.documentElement; if (t === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", t) }
+    const num = v => parseFloat(v) || 0;
+    function traceMarkup(row) {
+      const source = row.source;
+      if (!source || !Array.isArray(source.steps)) return '';
+      return `<details class="trace"><summary>ดูที่มาของปริมาณ</summary><p>${esc(source.context)}</p><ul>${source.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ul><p>ปริมาณที่ลง BOQ ${f(row.qty)} ${esc(row.unit)}</p></details>`;
+    }
+
+    function render() {
+      const body = $("rows"), R = visRows();
+      if (!R.length) { body.innerHTML = '<tr><td colspan="9" class="empty">ยังไม่มีรายการ เลือกงานจากรายการด้านบนแล้วกด “เพิ่มรายการที่เลือก”</td></tr>'; calc(); return }
+      const cats = [...new Set(R.map(r => r.cat))];
+      let h = "";
+      for (const c of cats) {
+        h += `<tr class="catrow"><td colspan="9">${esc(c)} <span class="sum" data-cat="${esc(c)}"></span></td></tr>`;
+        for (const r of R.filter(x => x.cat === c)) {
+          h += `<tr data-id="${r.id}">
+<td><input data-k="name" value="${esc(r.name)}" aria-label="รายการงาน">${traceMarkup(r)}</td>
+<td style="width:74px"><input data-k="unit" value="${esc(r.unit)}" aria-label="หน่วย"${r.source ? ' readonly' : ''}></td>
+<td class="n" style="width:96px"><input data-k="qty" type="number" min="0" step="any" value="${r.qty}" aria-label="ปริมาณ"${r.source ? ' readonly title="แก้ตัวเลขที่ช่องถอดปริมาณด้านบนแล้วส่งอีกครั้ง"' : ''}></td>
+<td class="n" style="width:110px"><input data-k="mat" type="number" min="0" step="any" value="${r.mat}" aria-label="วัสดุต่อหน่วย"></td>
+<td class="n" style="width:110px"><input data-k="lab" type="number" min="0" step="any" value="${r.lab}" aria-label="แรงต่อหน่วย"></td>
+<td class="n mat" data-o="m"></td><td class="n lab" data-o="l"></td><td class="n" data-o="t"></td>
+<td><button class="del" data-del="${r.id}" aria-label="ลบรายการ">ลบ</button></td></tr>`;
+        }
+      }
+      body.innerHTML = h; calc();
+    }
+    function calc() {
+      let M = 0, L = 0; const cs = {};
+      for (const r of S.rows) {
+        const m = num(r.qty) * num(r.mat), l = num(r.qty) * num(r.lab); M += m; L += l; cs[r.cat] = (cs[r.cat] || 0) + m + l;
+        const tr = document.querySelector(`tr[data-id="${r.id}"]`);
+        if (tr) { tr.querySelector('[data-o="m"]').textContent = f(m); tr.querySelector('[data-o="l"]').textContent = f(l); tr.querySelector('[data-o="t"]').textContent = f(m + l) }
+      }
+      document.querySelectorAll(".sum").forEach(e => e.textContent = "รวม " + f(cs[e.dataset.cat] || 0) + " บาท");
+      const D = M + L, ov = D * num($("ovh").value) / 100, ct = D * num($("cont").value) / 100, pre = D + ov + ct, vat = pre * num($("vat").value) / 100, T = pre + vat, A = num($("area").value);
+      $("sMat").textContent = f(M); $("sLab").textContent = f(L); $("sDirect").textContent = f(D); $("sPre").textContent = f(pre); $("sTotal").textContent = f(T);
+      $("bar").style.width = (D ? M / D * 100 : 50) + "%";
+      $("barSplit").textContent = D > 0 ? `วัสดุ ${Math.round(M / D * 100)}% · ค่าแรง ${Math.round(L / D * 100)}%` : "";
+      $("sPerSqm").textContent = A > 0 ? "ประมาณ " + f(T / A) + " บาท/ตร.ม." : "";
+      save(); drawSum();
+      if (typeof updateTileBadges === 'function') updateTileBadges();
+    }
+    let msgTimer;
+    function say(t) { clearTimeout(msgTimer); $("msg").textContent = t; msgTimer = setTimeout(() => { $("msg").textContent = "" }, 3200) }
+
+    // ---- beam calculator (หนังสือประมาณราคางานโครงสร้าง บทที่ 6) ----
+    const HK = { 10: .16, 12: .19, 16: .25, 20: .32, 25: .40 };
+    // Nominal mass (kg/m), table 1 of TIS 24-2559 and TIS 20-2559.
+    const barMass = {
+      DB: { 6: .222, 8: .395, 10: .616, 12: .888, 16: 1.578, 20: 2.466, 22: 2.984, 25: 3.853, 28: 4.834, 32: 6.313, 36: 7.990, 40: 9.865 },
+      RB: { 6: .222, 8: .395, 9: .499, 10: .616, 12: .888, 15: 1.387, 19: 2.226, 22: 2.984, 25: 3.853, 28: 4.834, 34: 7.127 },
+    };
+    const legacyMass = { 6: .222, 9: .499, 10: .617, 12: .888, 15: 1.387, 16: 1.578, 20: 2.466, 25: 3.853 };
+    const barFields = { td: 'DB', bd: 'DB', kd: 'DB', sd: 'DB', zd: 'RB' };
+    const r2 = x => Math.round((x + 1e-9) * 100) / 100, hk = d => HK[d] || r2(.016 * d);
+    function wt(code) {
+      const size = Number(code.slice(2));
+      return barMass[code.slice(0, 2)]?.[size] ?? legacyMass[size] ?? .00617 * size * size;
+    }
+    // ช่องเหล็กหลัก/คอม้า/พิเศษ เลือกได้ทั้ง DB และ RB (ค่าเก็บเป็นรหัส เช่น "DB16" "RB9"; ค่าเก่าที่เป็นตัวเลขถือเป็น DB)
+    const mixedBars = new Set(['td', 'bd', 'kd', 'sd']);
+    const parseBar = (v, def = 'DB') => { const m = /^(DB|RB)(\d+)$/.exec(String(v)); return m ? { fam: m[1], size: +m[2] } : { fam: def, size: Number(v) } };
+    function barSizeOptions(key, current) {
+      const base = barFields[key], mixed = mixedBars.has(key), p = parseBar(current, base);
+      const code = mixed ? p.fam + p.size : String(p.size);
+      const known = Object.hasOwn(barMass[p.fam] || {}, p.size) && (mixed || p.fam === base);
+      const opt = (fam, size) => { const val = mixed ? fam + size : String(size); return `<option value="${val}"${val === code ? ' selected' : ''}>${fam}${size}</option>` };
+      let html = (mixed ? ['DB', 'RB'] : [base]).map(fam => { const o = Object.keys(barMass[fam]).map(s => opt(fam, s)).join(''); return mixed ? `<optgroup label="${fam === 'DB' ? 'DB เหล็กข้ออ้อย' : 'RB เหล็กกลม'}">${o}</optgroup>` : o }).join('');
+      if (!known) {
+        const valid = Number.isInteger(p.size) && p.size > 0;
+        html = (valid ? `<option value="${code}" selected>${mixed ? p.fam : base}${p.size} · ค่าเดิม</option>` : '<option value="" selected disabled>เลือกขนาดเหล็ก</option>') + html;
+      }
+      return html;
+    }
+    const barDia = k => parseBar(bv(k)).size;
+    const barCode = k => { const p = parseBar(bv(k)); return p.fam + p.size };
+    const BF = [["g", "ข้อมูลคาน"], ["name", "ชื่อคาน", "B1", "text"], ["ref", "เลขที่แบบ / ตำแหน่ง", "", "text"], ["type", "ประเภทคาน", "B", [["GB", "GB คานคอดิน"], ["B", "B คานชั้นบน"], ["RB", "RB คานหลังคา"]]], ["b", "กว้าง (ม.)", .2], ["h", "ลึก (ม.)", .4], ["W", "W หน้าตัดเสา 1 ด้าน (ม.)", .2], ["C", "C ระยะหุ้มเหล็ก (ม.)", .03], ["fl", "เกณฑ์ไม้แบบตามจำนวนชั้นอาคาร", "custom", [["custom", "กำหนดเอง"], ["1", "อาคาร 1 ชั้น · 80%"], ["2", "อาคาร 2 ชั้น · 70%"], ["3", "อาคาร 3 ชั้น · 60%"], ["4", "อาคาร 4 ชั้นขึ้นไป · 50%"]]], ["pct", "ร้อยละการใช้ไม้แบบ (%)", 60],
+    ["g", "เหล็กหลักและการจัดชั้น"], ["tn", "เหล็กหลักบนรวม (เส้น)", 3], ["td", "ขนาดเหล็กบน", 16], ["tn2", "แบ่งไปชั้นในด้านบน (เส้น)", 0], ["bn", "เหล็กหลักล่างรวม (เส้น)", 3], ["bd", "ขนาดเหล็กล่าง", 16], ["bn2", "แบ่งไปชั้นในด้านล่าง (เส้น)", 0], ["layerGap", "ระยะช่องว่างระหว่างชั้น (ม.)", .025],
+    ["g", "เหล็กคอม้าและเหล็กเสริมพิเศษ"], ["kn", "เหล็กคอม้า (เส้น)", 0], ["kd", "ขนาดเหล็กคอม้า", 16], ["sn", "เหล็กเสริมพิเศษ (เส้น)", 2], ["sd", "ขนาดเหล็กพิเศษ", 12],
+    ["sm", "ตำแหน่งเหล็กเสริมพิเศษ", "book", [["book", "ริมและกลางช่วงตามหนังสือ"], ["mid", "กลางคานด้านล่างตามสัดส่วน L"]]], ["sf", "สัดส่วนช่วง L (0.75 = 3/4L)", .75], ["sh", "ระยะงอเหล็กพิเศษกลางคานต่อปลาย (ม.)", 0],
+    ["g", "เหล็กปลอก"], ["zd", "ขนาดปลอก RB (มม.)", 6], ["zs", "ระยะเรียงปลอก (ม.)", .2], ["zh", "ขางอต่อปลาย H (ม.)", .07], ["zf", "รูปปลอก", "plain", [["plain", "ปลอกปิด"], ["hooks", "ปลอกปิดมีขางอ"]]]];
+    const BPH = { name: 'เช่น B1', ref: 'เช่น แบบ S-03 แกน A-B' };
+    function beamFormField([key, label, initial, kind]) {
+      if (key === 'g') return `<div class="gh">${label}</div>`;
+      const id = `b_${key}`;
+      const family = barFields[key];
+      let control;
+      if (family) control = `<select id="${id}">${barSizeOptions(key, initial)}</select>`;
+      else if (Array.isArray(kind)) control = `<select id="${id}">${kind.map(([value, name]) => `<option value="${value}"${value === initial ? ' selected' : ''}>${name}</option>`).join('')}</select>`;
+      else control = `<input id="${id}" type="${kind || 'number'}" ${kind ? '' : 'min="0" step="any"'} value="${initial}"${BPH[key] ? ` placeholder="${BPH[key]}"` : ''}>`;
+      return `<div><label for="${id}">${label}</label>${control}</div>`;
+    }
+    // เกณฑ์กรมบัญชีกลาง: ไม้แบบ/ไม้คร่าว/ไม้ค้ำยัน ใช้ซ้ำได้ตามจำนวนชั้นอาคาร (ลดเฉพาะค่าวัสดุ)
+    const FLOOR_PCT = { 1: 80, 2: 70, 3: 60, 4: 50 };
+    const stirrupStart = BF.findIndex(([key]) => key === 'zd');
+    $("bform").innerHTML = BF.slice(0, stirrupStart - 1).map(beamFormField).join('') + `<fieldset class="stirrup-controls"><legend>เหล็กปลอก</legend><div class="stirrup-grid">${BF.slice(stirrupStart).map(beamFormField).join('')}</div><p class="sub">H คือความยาวขางอต่อปลายสำหรับถอดปริมาณ ตัวเลือกปลอกปิดมีขางอแสดงตำแหน่งขางอโดยสังเขปในรูปหน้าตัด</p><p class="sub">ขนาดและมวลระบุอ้างอิง <a href="https://service.tisi.go.th/fulltext/24_2559.pdf#page=14" target="_blank" rel="noopener noreferrer">มอก. 24-2559 (DB)</a> และ <a href="https://service.tisi.go.th/fulltext/20_2559.pdf#page=14" target="_blank" rel="noopener noreferrer">มอก. 20-2559 (RB)</a></p></fieldset>`;
+    let SRC = null; const BD = {}; BF.forEach(x => { if (x[0] !== "g") BD[x[0]] = x[2] });
+    const bv = k => SRC ? (SRC[k] !== undefined ? SRC[k] : BD[k]) : $("b_" + k).value;
+    const newBeamId = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+    const firstBeam = () => ({ id: newBeamId(), v: {}, sp: [{ L: 3.5, n: 13 }, { L: 3, n: 3 }], example: '' });
+    const savedBeams = Array.isArray(S.beams) ? S.beams.filter(beam => beam && typeof beam.id === 'string' && beam.v && Array.isArray(beam.sp) && beam.sp.every(span => span && Number.isFinite(span.L) && Number.isFinite(span.n))) : [];
+    let BM = savedBeams.length ? savedBeams : [firstBeam()];
+    let cur = Math.max(0, BM.findIndex(beam => beam.id === S.activeBeam)), SP = BM[cur].sp;
+    function saveBeams() {
+      S.beams = BM; S.activeBeam = BM[cur].id;
+      $("beam-sync-note").textContent = persist() ? "บันทึกร่างคานแล้ว · แก้คานแล้วส่งอีกครั้งเพื่ออัปเดตปริมาณใน BOQ" : "เบราว์เซอร์บันทึกร่างคานไม่ได้";
+    }
+    function setForm(v) {
+      for (const key in BD) {
+        const field = $('b_' + key), value = v[key] ?? BD[key];
+        if (barFields[key]) field.innerHTML = barSizeOptions(key, value);
+        else field.value = value;
+      }
+    }
+    const drawTabs = () => { $("btabs").innerHTML = BM.map((b, i) => `<button data-t="${i}"${i === cur ? ' class="primary"' : ""}>${esc(b.v.name || BD.name)}</button>`).join("") + `<button data-t="new">+ เพิ่มคาน</button>` + (BM.length > 1 ? `<button class="del" data-t="del">ลบคานนี้</button>` : "") };
+    function go() {
+      const draft = BM[cur];
+      setForm(draft.v); SP = draft.sp;
+      activePreviewSpan = 0;
+      $("bex").value = '';
+      $("bref").textContent = EX[draft.example]?.ref || '';
+      drawTabs(); drawSpans(); showBeam();
+    }
+    function beamOf(i) { SRC = BM[i].v; SP = BM[i].sp; try { return beam() } finally { SRC = null; SP = BM[cur].sp } }
+    function agg() {
+      if (BM.length < 2) return ""; const T = {}; let L = 0; BM.forEach((b, i) => { const r = beamOf(i); L += r.len; r.I.forEach(x => { (T[x[0]] = T[x[0]] || { q: 0, u: x[2] }).q += x[1] }) });
+      return `<h2 style="font-size:1rem;margin:14px 0 4px">รวมทุกคาน (${BM.length} แบบ ยาวรวม ${f(L)} ม.)</h2><table><tbody>${Object.keys(T).map(k => `<tr><td>${k}</td><td class="n">${f(T[k].q)} ${T[k].u}</td></tr>`).join("")}</tbody></table>`
+    }
+    function drawSpans() { $("spans").innerHTML = SP.map((s, i) => `<div class="sprow"><div><label>ความยาวช่วง L (ม.)</label><input data-i="${i}" data-k="L" type="number" min="0" step="any" value="${s.L}"></div><div><label>จำนวนช่วง</label><input data-i="${i}" data-k="n" type="number" min="0" step="1" value="${s.n}"></div><button class="del" data-i="${i}" aria-label="ลบช่วงคาน">ลบ</button></div>`).join("") }
+    function beam() {
+      const g = k => num(bv(k)), b = g("b"), h = g("h"), W = g("W"), C = g("C"), ty = bv("type");
+      const exact = value => String(Number(value.toPrecision(12)));
+      const bars = new Map(), I = [];
+      const len = SP.reduce((total, { L, n }) => total + L * n, 0);
+      const add = (name, qty, unit, steps, hint = '') => I.push([name, qty, unit, 0, 0, hint, steps]);
+      for (const [i, { L, n }] of SP.entries()) {
+        if (!L || !n) continue;
+        const addBar = (code, title, cut, count, formula) => {
+          if (count <= 0) return;
+          const length = cut * count * n;
+          const group = bars.get(code) || { length: 0, steps: [] };
+          group.length += length;
+          group.steps.push(`ช่วงแถว ${i + 1} · ${title} · ${formula} = ${f(cut)} ม. ต่อชุด · ${f(cut)} × ${count} ชุด × ${n} ช่วง = ${f(length)} ม.`);
+          bars.set(code, group);
+        };
+        for (const [count, size, title] of [['tn', 'td', 'เหล็กหลักบน'], ['bn', 'bd', 'เหล็กหลักล่าง']]) {
+          const H = hk(barDia(size));
+          addBar(barCode(size), title, r2(L + W - 2 * C + 2 * H), g(count), `${exact(L)} + ${W} − 2 × ${C} + 2 × ${H}`);
+        }
+        if (g('kn') > 0) {
+          const B = h - 2 * C, H = hk(barDia('kd')), diagonal = r2(B * Math.SQRT2);
+          addBar(barCode('kd'), 'เหล็กคอม้า', r2(L - 2 * B + W - 2 * C + 2 * H + 2 * diagonal), g('kn'), `${exact(L)} − 2 × ${exact(B)} + ${W} − 2 × ${C} + 2 × ${H} + 2 × ${diagonal} (ขาคอม้า B = ${h} − 2 × ${C}; ระยะเฉียง = B × √2 ปัด 2 ตำแหน่ง)`);
+        }
+        if (g('sn') > 0) {
+          if (bv('sm') === 'mid') {
+            const fraction = g('sf'), hook = g('sh');
+            addBar(barCode('sd'), 'เหล็กเสริมพิเศษกลางคานด้านล่าง', r2(L * fraction + 2 * hook), g('sn'), `${exact(L)} × ${exact(fraction)} + 2 × ${exact(hook)}`);
+          } else {
+            const H = hk(barDia('sd')), rim = r2((L / 4 + W / 2 - C + 2 * H) * 2), mid = r2(2 * L / 3);
+            addBar(barCode('sd'), 'เหล็กเสริมพิเศษ', r2(rim + mid + 2 * H), g('sn'), `ริมสองด้าน 2 × (${exact(L)} ÷ 4 + ${W} ÷ 2 − ${C} + 2 × ${H}) = ${f(rim)} · กลางช่วง ${f(mid)} จาก 2 × ${exact(L)} ÷ 3 · รวม ${f(rim)} + ${f(mid)} + 2 × ${H}`);
+          }
+        }
+        if (g('zs') > 0) {
+          const spacing = g('zs'), hook = g('zh'), count = Math.ceil(L / spacing + 1 - 1e-9);
+          addBar('RB' + g('zd'), 'เหล็กปลอก', r2((h + b) * 2 - 8 * C + 2 * hook), count, `2 × (${h} + ${b}) − 8 × ${C} + 2 × ${hook} (จำนวนปลอกต่อช่วงปัดขึ้นจาก ${exact(L)} ÷ ${spacing} + 1)`);
+        }
+      }
+      const lengths = SP.map(({ L, n }) => `${exact(L)} × ${n}`).join(' + ') || '0';
+      const lengthStep = `ความยาวคานรวม = ${lengths} = ${exact(len)} ม. (L วัดศูนย์กลางเสาถึงศูนย์กลางเสา)`;
+      const area = ty === 'GB' ? 2 * h * len : (b + 2 * h) * len;
+      const areaStep = `พื้นที่ไม้แบบคาน = ${ty === 'GB' ? `2 × ${h}` : `(${b} + 2 × ${h})`} × ${exact(len)} = ${exact(area)} ตร.ม.`;
+      add('คอนกรีตคาน', b * h * len, 'ลบ.ม.', [lengthStep, `กว้าง × ลึก × ยาวรวม = ${b} × ${h} × ${exact(len)} = ${exact(b * h * len)} ลบ.ม.`]);
+      add('ไม้แบบคาน', area, 'ตร.ม.', [lengthStep, areaStep]);
+      add('ไม้คร่าวยึดไม้แบบ', area * g('pct') / 100 * .3, 'ลบ.ฟ.', [areaStep, `${exact(area)} × (${g('pct')} ÷ 100) × 0.30 = ${exact(area * g('pct') / 100 * .3)} ลบ.ฟ.`]);
+      if (ty !== 'GB') add('ไม้ค้ำยันไม้แบบ', Math.ceil(len - 1e-9), 'ต้น', [lengthStep, `คิด 1 ต้นต่อ 1 ม. แล้วปัดขึ้น = ${Math.ceil(len - 1e-9)} ต้น`]);
+      add('ตะปู', area * .25, 'กก.', [areaStep, `${exact(area)} × 0.25 กก./ตร.ม. = ${exact(area * .25)} กก.`]);
+      const weights = [];
+      for (const [key, { length, steps }] of bars) {
+        if (length <= 0) continue;
+        const mass = wt(key), weight = length * mass;
+        weights.push([key, weight]);
+        add('เหล็ก ' + key, weight, 'กก.', [...steps, `รวม ${f(length)} ม. × ${exact(mass)} กก./ม. = ${exact(weight)} กก. ก่อนปัดเศษ`], f(length) + ' ม.');
+      }
+      const steel = weights.reduce((sum, [, weight]) => sum + weight, 0);
+      const weightList = weights.map(([key, weight]) => `${key} ${exact(weight)}`).join(' + ') || '0';
+      add('ลวดผูกเหล็ก', steel * .03, 'กก.', [`น้ำหนักเหล็กก่อนปัดเศษ: ${weightList} = ${exact(steel)} กก.`, `ลวดผูกเหล็ก = ${exact(steel)} × 0.03 = ${exact(steel * .03)} กก. ก่อนปัดเศษ`], 'เหล็กรวม × 0.03');
+      return { I, len };
+    }
+    function showBeam() {
+      fig(); const r = beam();
+      $("bres").innerHTML = `<table><tbody>${r.I.map(x => `<tr><td>${x[0]}${x[5] ? ` <span class="sub" style="font-size:.82rem">(${x[5]})</span>` : ""}</td><td class="n">${f(x[1])} ${x[2]}</td></tr>`).join("")}
+<tr><td><b>ความยาวคานรวม</b></td><td class="n"><b>${f(r.len)} ม.</b></td></tr></tbody></table>` + agg();
+      saveBeams();
+    }
+    $("bform").addEventListener("input", e => { BM[cur].v[e.target.id.slice(2)] = e.target.value; if (e.target.id === "b_name") drawTabs(); showBeam() });
+    $("bform").addEventListener("change", e => {
+      const key = e.target.id.slice(2);
+      if (key === 'type' || key === 'fl') {
+        if (key === 'type') BM[cur].v.type = e.target.value;
+        const t = BM[cur].v.type ?? BD.type, fl = BM[cur].v.fl ?? BD.fl;
+        if (key === 'fl') BM[cur].v.fl = e.target.value;
+        const fv = BM[cur].v.fl ?? BD.fl;
+        if (t === 'GB') $("b_pct").value = 80;
+        else if (FLOOR_PCT[fv]) $("b_pct").value = FLOOR_PCT[fv];
+        else if (key === 'type') $("b_pct").value = 60;
+        BM[cur].v.pct = $("b_pct").value;
+      } else if (barFields[key]) {
+        const value = e.target.value;
+        BM[cur].v[key] = value;
+        e.target.innerHTML = barSizeOptions(key, value);
+        e.target.value = value;
+      }
+      showBeam();
+    });
+    $("spans").addEventListener("input", e => { const d = e.target.dataset; if (d.k === undefined) return; SP[+d.i][d.k] = num(e.target.value); showBeam() });
+    $("spans").addEventListener("click", e => { if (e.target.classList.contains("del")) { SP.splice(+e.target.dataset.i, 1); drawSpans(); showBeam() } });
+    $("bSpan").onclick = () => { SP.push({ L: 3, n: 1 }); drawSpans(); showBeam() };
+    function prepareBeamRows(indices) {
+      const previous = new Map(S.rows.filter(row => row.source).map(row => [JSON.stringify([row.source.beamId, row.source.item]), row]));
+      const draftIds = new Set(BM.map(draft => draft.id));
+      const orphanCodes = new Set(S.rows.filter(row => row.source && !draftIds.has(row.source.beamId)).map(row => row.source.code));
+      const allNames = BM.map(draft => String(draft.v.name ?? BD.name).trim().toUpperCase());
+      const replacements = new Map();
+      for (const index of indices) {
+        const draft = BM[index], v = { ...BD, ...draft.v }, code = String(v.name).trim();
+        if (!code) throw new Error('กรอกรหัสคานก่อนส่งเข้า BOQ');
+        if (allNames.filter(name => name === code.toUpperCase()).length > 1) throw new Error(`รหัสคาน ${code} ซ้ำกัน กรุณาแก้รหัสก่อนส่ง`);
+        if (orphanCodes.has(code.toUpperCase())) throw new Error(`BOQ มีคาน ${code} จากร่างที่ลบแล้ว กรุณาตรวจรายการเดิมก่อนส่งคานรหัสนี้`);
+        const b = Number(v.b), h = Number(v.h), c = Number(v.C);
+        if (!(b > 0 && h > 0 && c >= 0 && 2 * c < Math.min(b, h))) throw new Error(`ตรวจสอบหน้าตัดและระยะหุ้มของคาน ${code}`);
+        if (!draft.sp.length || draft.sp.some(({ L, n }) => !(L > 0 && Number.isInteger(n) && n > 0))) throw new Error(`คาน ${code} ต้องมีความยาวและจำนวนช่วงครบทุกแถว`);
+        const numeric = BF.filter(([, , , kind]) => !kind).map(([key]) => key).filter(key => key !== 'g');
+        if (numeric.some(key => v[key] === '' || !Number.isFinite(Number(v[key])) || Number(v[key]) < 0) || Number(v.pct) > 100 || ['tn', 'bn', 'kn', 'sn'].some(key => !Number.isInteger(Number(v[key])))) throw new Error(`ตรวจสอบตัวเลขของคาน ${code}`);
+        if ([['tn2', 'tn'], ['bn2', 'bn']].some(([inner, total]) => !Number.isInteger(Number(v[inner])) || Number(v[inner]) > 0 && Number(v[inner]) >= Number(v[total]))) throw new Error(`คาน ${code} ต้องแบ่งเหล็กชั้นในน้อยกว่าจำนวนเหล็กหลักรวม`);
+        if (v.sm === 'mid' && Number(v.sn) > 0 && !(Number(v.sf) > 0 && Number(v.sf) <= 1)) throw new Error(`สัดส่วนเหล็กเสริมกลางคาน ${code} ต้องมากกว่า 0 และไม่เกิน 1`);
+        if ([['tn', 'td'], ['bn', 'bd'], ['kn', 'kd'], ['sn', 'sd'], ['zs', 'zd']].some(([count, size]) => Number(v[count]) > 0 && !(Number.isInteger(size === 'zd' ? Number(v[size]) : parseBar(v[size]).size) && (size === 'zd' ? Number(v[size]) : parseBar(v[size]).size) > 0))) throw new Error(`ตรวจสอบขนาดเหล็กของคาน ${code}`);
+        const calculation = beamOf(index);
+        if (calculation.I.some(([, qty]) => !Number.isFinite(qty) || qty < 0) || !calculation.I.some(([, qty]) => r2(qty) > 0)) throw new Error(`ปริมาณงานคาน ${code} อยู่นอกช่วงที่คำนวณได้`);
+        const drawing = String(v.ref).trim() || 'ยังไม่ระบุเลขที่แบบ';
+        const context = `คาน ${code} (${v.type}) · ${drawing} · หน้าตัด ${b} × ${h} ม.`;
+        for (const [item, qty, unit, material, labor, , steps] of calculation.I) {
+          if (r2(qty) <= 0) continue;
+          const key = JSON.stringify([draft.id, item]);
+          const old = previous.get(key);
+          const defaultName = `${item} ${code} (${b}×${h} ม.)`;
+          const name = old && old.name !== old.source.defaultName ? old.name : defaultName;
+          replacements.set(key, { id: old?.id ?? uid++, cat: 'งานคาน', name, unit, qty: r2(qty), mat: old?.mat ?? material, lab: old?.lab ?? labor, source: { beamId: draft.id, code: code.toUpperCase(), item, defaultName, context, steps } });
+        }
+      }
+      return replacements;
+    }
+    function syncBeams(indices) {
+      let replacements;
+      try { replacements = prepareBeamRows(indices) } catch (error) { say(error.message); return; }
+      const scope = new Set(indices.map(index => BM[index].id));
+      const keyOf = row => JSON.stringify([row.source.beamId, row.source.item]);
+      const obsolete = S.rows.filter(row => scope.has(row.source?.beamId) && !replacements.has(keyOf(row)));
+      if (obsolete.some(row => row.mat || row.lab) && !confirm('ผลถอดใหม่มีรายการที่กรอกราคาไว้และจะถูกนำออกจาก BOQ ต้องการอัปเดตหรือไม่?')) return;
+      const rows = [];
+      let updated = 0;
+      for (const row of S.rows) {
+        if (!scope.has(row.source?.beamId)) { rows.push(row); continue; }
+        const key = keyOf(row);
+        if (replacements.has(key)) { rows.push(replacements.get(key)); replacements.delete(key); updated++; }
+      }
+      const added = replacements.size;
+      S.rows = [...rows, ...replacements.values()];
+      render();
+      say(`บันทึก ${indices.length} คาน · เพิ่ม ${added} รายการ · อัปเดต ${updated} รายการ${obsolete.length ? ` · นำออก ${obsolete.length} รายการ` : ''}`);
+    }
+    $("bAdd").onclick = () => syncBeams([cur]);
+    $("bAll").onclick = () => syncBeams(BM.map((beam, index) => index));
+    $("btabs").addEventListener("click", e => {
+      const t = e.target.dataset.t; if (t === undefined) return;
+      if (t === "new") {
+        const c = JSON.parse(JSON.stringify(BM[cur]));
+        const names = new Set(BM.map(beam => String(beam.v.name ?? BD.name).trim().toUpperCase()));
+        let next = BM.length + 1; while (names.has('B' + next)) next++;
+        c.id = newBeamId(); c.v.name = 'B' + next; c.v.ref = ''; c.example = ''; BM.push(c); cur = BM.length - 1;
+      }
+      else if (t === "del") {
+        if (!confirm('ลบร่างคานนี้? รายการที่ส่งเข้า BOQ แล้วจะยังอยู่')) return;
+        BM.splice(cur, 1); cur = Math.max(0, cur - 1);
+      }
+      else cur = +t;
+      go()
+    });
+    // ---- figure + examples ----
+    let HLF = "", activePreviewSpan = 0;
+    function crossSectionGeometry(b, h, cover, link, top, bottom, details = {}) {
+      const problems = [];
+      if (![b, h].every(value => Number.isFinite(value) && value > 0)) return { problems: ['กรอกความกว้างและความลึกของคานมากกว่า 0 เพื่อแสดงหน้าตัด'] };
+      const scale = Math.min(138 / b, 150 / h), width = b * scale, height = h * scale;
+      const section = { scale, width, height, x: 93 - width / 2, y: 22 + (150 - height) / 2, problems, top: [], bottom: [], special: [] };
+      if (!link.active && !top.count && !bottom.count && !details.special?.count) return section;
+      if (!Number.isFinite(cover) || cover < 0 || 2 * cover >= Math.min(b, h)) {
+        problems.push('ตรวจสอบระยะหุ้ม C เพื่อแสดงเหล็กในหน้าตัด');
+        return section;
+      }
+      const linkDiameter = link.active ? link.diameter / 1000 : 0;
+      if (link.active) {
+        if (!Number.isFinite(linkDiameter) || linkDiameter <= 0 || 2 * (cover + linkDiameter) >= Math.min(b, h)) {
+          problems.push('ระยะหุ้มและขนาดปลอกที่กรอกไม่พอสำหรับวาดปลอกภายในหน้าตัด');
+          return section;
+        }
+        const inset = (cover + linkDiameter / 2) * scale;
+        const linkWidth = width - 2 * inset, linkHeight = height - 2 * inset, stroke = linkDiameter * scale;
+        section.link = { x: section.x + inset, y: section.y + inset, width: linkWidth, height: linkHeight, stroke, corner: Math.min(stroke, linkWidth / 8, linkHeight / 8) };
+      }
+      const innerInset = cover + linkDiameter;
+      const tolerance = 1e-9;
+      const row = (bar, atTop, depth, title) => {
+        if (!bar.count) return [];
+        if (!Number.isInteger(bar.count) || bar.count < 0 || bar.count > 100) { problems.push(`ตรวจสอบจำนวน${title}ที่ต้องการแสดงในแถวเดียว`); return []; }
+        const diameter = bar.diameter / 1000;
+        if (!Number.isFinite(diameter) || diameter <= 0) { problems.push(`กรอกขนาด${title}ให้ถูกต้อง`); return []; }
+        if (bar.count * diameter > b - 2 * innerInset + tolerance || depth + diameter > h - innerInset + tolerance) { problems.push(`${title} ${bar.count} เส้นจัดในแถวเดียวตามค่าที่กรอกแล้ววงเหล็กซ้อนกันหรือชนขอบ`); return []; }
+        const start = innerInset + diameter / 2;
+        const pitch = bar.count > 1 ? (b - 2 * start) / (bar.count - 1) : 0;
+        const centre = depth + diameter / 2;
+        const y = section.y + (atTop ? centre : h - centre) * scale;
+        return Array.from({ length: bar.count }, (_, i) => ({
+          x: section.x + (bar.count === 1 ? b / 2 : start + i * pitch) * scale, y, r: diameter * scale / 2
+        }));
+      };
+      const rowsFor = (bar, atTop, inner, special) => {
+        const label = atTop ? 'เหล็กบน' : 'เหล็กล่าง';
+        if (!Number.isInteger(inner) || inner < 0 || inner > 0 && inner >= bar.count) { problems.push(`${label}ต้องแบ่งเหล็กชั้นในน้อยกว่าจำนวนเหล็กหลักรวม`); return { main: [], extra: [] }; }
+        const gap = details.gap ?? 0;
+        const parts = [{ ...bar, count: bar.count - inner, title: label }];
+        if (inner > 0) parts.push({ ...bar, count: inner, title: `${label}ชั้นใน` });
+        if (special?.count > 0) parts.push({ ...special, title: 'เหล็กเสริมพิเศษกลางคาน', extra: true });
+        if (parts.filter(part => part.count > 0).length > 1 && (!Number.isFinite(gap) || gap < 0)) { problems.push('ตรวจสอบระยะช่องว่างระหว่างชั้น'); return { main: [], extra: [] }; }
+        const main = [], extra = [];
+        let depth = innerInset;
+        for (const part of parts) {
+          if (!part.count) continue;
+          (part.extra ? extra : main).push(...row(part, atTop, depth, part.title));
+          depth += Math.max(0, part.diameter / 1000) + gap;
+        }
+        return { main, extra };
+      };
+      section.top = rowsFor(top, true, details.topInner ?? 0).main;
+      const lower = rowsFor(bottom, false, details.bottomInner ?? 0, details.special);
+      section.bottom = lower.main; section.special = lower.extra;
+      const topEdge = Math.max(-Infinity, ...section.top.map(bar => bar.y + bar.r));
+      const bottomEdge = Math.min(Infinity, ...[...section.bottom, ...section.special].map(bar => bar.y - bar.r));
+      if (bottomEdge - topEdge + scale * tolerance < 0) {
+        problems.push('ชั้นเหล็กบนและเหล็กล่างซ้อนกันตามความลึกและระยะหุ้มที่กรอก');
+        section.top = []; section.bottom = []; section.special = [];
+      }
+      return section;
+    }
+    function stirrupHookSegments(section, hookLength) {
+      const link = section.link;
+      if (!link || !Number.isFinite(hookLength) || hookLength <= 0) return [];
+      const bars = [...section.top, ...section.bottom, ...section.special];
+      const full = Math.min(hookLength * section.scale / Math.SQRT2, link.width * .24, link.height * .24);
+      const minimumOffset = link.corner + link.stroke;
+      const segments = [];
+      for (const edge of ['top', 'left']) {
+        const along = edge === 'top' ? link.width : link.height;
+        const maximumOffset = along * .45;
+        if (maximumOffset < minimumOffset) continue;
+        let segment;
+        for (const factor of [1, .75, .5, .3]) {
+          const leg = full * factor;
+          for (let step = 0; step <= 20; step++) {
+            const offset = minimumOffset + (maximumOffset - minimumOffset) * step / 20;
+            const x = link.x + (edge === 'top' ? offset : 0), y = link.y + (edge === 'left' ? offset : 0);
+            const intersects = bars.some(bar => {
+              const alongLine = Math.max(0, Math.min(leg, (bar.x - x + bar.y - y) / 2));
+              return Math.hypot(bar.x - x - alongLine, bar.y - y - alongLine) < bar.r + link.stroke / 2;
+            });
+            if (!intersects) { segment = { x, y, leg }; break; }
+          }
+          if (segment) break;
+        }
+        if (segment) segments.push(segment);
+      }
+      return segments;
+    }
+    function fig() {
+      const spanIndex = Math.min(activePreviewSpan, Math.max(0, SP.length - 1));
+      const g = k => num(bv(k)), b = g("b"), h = g("h"), L = num(SP[spanIndex]?.L), zs = g("zs") || .2, tn = g("tn"), bn = g("bn"), kn = g("kn"), sn = g("sn");
+      let hit = false; const hz = g("zs") > 0 && g("zd") > 0;
+      const P = (f, c) => { if (!c) return ""; const on = HLF && f.split(" ").includes(HLF); if (on) hit = true; return `<g data-f="${f}"${on ? ' class="on"' : ""}>${c}</g>` };
+      const cover = bv("C") === '' ? NaN : Number(bv("C"));
+      const centerSpecial = bv('sm') === 'mid', fraction = g('sf'), topInner = g('tn2'), bottomInner = g('bn2');
+      const geometry = crossSectionGeometry(b, h, cover, { active: g("zs") > 0, diameter: g("zd") }, { count: tn, diameter: barDia("td") }, { count: bn, diameter: barDia("bd") }, { topInner, bottomInner, gap: bv('layerGap') === '' ? NaN : g('layerGap'), special: centerSpecial ? { count: sn, diameter: barDia('sd') } : null });
+      const { x, y, width, height, link, problems } = geometry;
+      const rect = (cls, box) => `<rect class="${cls}" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}"${box.stroke ? ` rx="${box.corner}" style="--link-width:${box.stroke}"` : ''}/>`;
+      const dots = (bars, extra = false) => bars.map(bar => `<circle class="${extra ? 'section-extra' : 'tb'} section-bar" cx="${bar.x}" cy="${bar.y}" r="${bar.r}"/>`).join("");
+      const hooks = bv('zf') === 'hooks' ? stirrupHookSegments(geometry, g('zh')) : [];
+      const hookSketch = hooks.map(({ x, y, leg }) => `<path class="st section-link section-hook" style="--link-width:${link.stroke}" d="M${x} ${y} l${leg} ${leg}"/>`).join('');
+      const layers = (total, inner) => inner > 0 ? ` (${total - inner}+${inner} เส้น)` : '';
+      const key = (fields, label, color = '') => `<li class="${color}${fields.split(' ').includes(HLF) ? ' on' : ''}">${label}</li>`;
+      const section = width === undefined ? '' : P("b h", rect('ln section-outline', geometry))
+        + (link ? P("zd zs zh zf C", rect('st section-link', link) + hookSketch) : "")
+        + P("tn td tn2 layerGap C", dots(geometry.top)) + P("bn bd bn2 layerGap C", dots(geometry.bottom))
+        + P("sn sd sm sf sh layerGap C", dots(geometry.special, true))
+        + P('b', `<path class="section-dimension-line" d="M${x} ${y + height + 8}v8M${x + width} ${y + height + 8}v8M${x} ${y + height + 12}h${width}"/><text class="dim-t" x="${x + width / 2}" y="${y + height + 26}" text-anchor="middle">b = ${b}</text>`)
+        + P('h', `<path class="section-dimension-line" d="M${x - 16} ${y}h8M${x - 16} ${y + height}h8M${x - 12} ${y}v${height}"/><text class="dim-t" transform="translate(${x - 17} ${y + height / 2}) rotate(-90)" text-anchor="middle">h = ${h}</text>`);
+      const dimensions = key('b', `กว้าง b = ${b} ม.`) + key('h', `ลึก h = ${h} ม.`);
+      const sectionKey = (tn > 0 ? key('tn td tn2', `เหล็กบน ${tn}-${barCode('td')}${layers(tn, topInner)}`, 'key-top') : '')
+        + (bn > 0 ? key('bn bd bn2', `เหล็กล่าง ${bn}-${barCode('bd')}${layers(bn, bottomInner)}`, 'key-top') : '')
+        + (hz ? key('zd zs zh zf', `ปลอก RB${g('zd')} @ ${zs} ม.`, 'key-links') : '')
+        + (Number.isFinite(cover) ? key('C', `ระยะหุ้ม C = ${cover} ม.`) : '')
+        + (centerSpecial && sn > 0 ? key('sn sd sm sf sh', `เสริมล่าง ${sn}-${barCode('sd')} · ${fraction === .75 ? '3/4' : fraction}L`, 'key-extra') : '');
+      const sectionHit = hit;
+      hit = false;
+      const ex = 245, EW = 350;
+      const ns = Math.max(2, Math.min(Math.ceil(L / zs) + 1, 36)), sl = Array.from({ length: ns }, (_, i) => { const x = ex + 6 + i * (EW - 12) / (ns - 1); return `<line class="st" x1="${x}" y1="76" x2="${x}" y2="134"/>` }).join("");
+      const elevation = P("W", `<rect class="cn" x="${ex - 22}" y="40" width="22" height="130"/><rect class="cn" x="${ex + EW}" y="40" width="22" height="130"/><path class="section-dimension-line" d="M${ex - 22} 29v10M${ex} 29v10M${ex - 22} 34H${ex}"/><text class="dim-t" x="${ex - 11}" y="25" text-anchor="middle">W = ${g("W")}</text>`)
+        + P("L b h", `<rect class="ln" x="${ex}" y="70" width="${EW}" height="70"/>`)
+        + (tn > 0 ? P("tn td", `<polyline class="tl" points="${ex + 6},100 ${ex + 6},84 ${ex + EW - 6},84 ${ex + EW - 6},100"/>`) : "")
+        + (bn > 0 ? P("bn bd", `<polyline class="tl" points="${ex + 6},110 ${ex + 6},126 ${ex + EW - 6},126 ${ex + EW - 6},110"/>`) : "")
+        + (hz ? P("zd zs zh", sl) : "")
+        + (sn > 0 ? P("sn sd sm sf sh", centerSpecial ? fraction > 0 && fraction <= 1 ? `<line class="sp" x1="${ex + EW * (1 - fraction) / 2}" y1="118" x2="${ex + EW * (1 + fraction) / 2}" y2="118"/>` : '' : `<line class="sp" x1="${ex + 6}" y1="92" x2="${ex + EW / 4}" y2="92"/><line class="sp" x1="${ex + EW * 3 / 4}" y1="92" x2="${ex + EW - 6}" y2="92"/><line class="sp" x1="${ex + EW / 6}" y1="118" x2="${ex + EW * 5 / 6}" y2="118"/>`) : "")
+        + (kn > 0 ? P("kn kd", `<polyline class="bu" points="${ex + EW * .2 - 44},84 ${ex + EW * .2},126"/><polyline class="bu" points="${ex + EW * .8 + 44},84 ${ex + EW * .8},126"/>`) : "")
+        + P("L", `<path class="section-dimension-line" d="M${ex - 11} 174v20M${ex + EW + 11} 174v20M${ex - 11} 188H${ex + EW + 11}M${ex - 15} 192l8-8M${ex + EW + 7} 192l8-8"/><text class="dim-t" x="${ex + EW / 2}" y="182" text-anchor="middle">L = ${L} ม.</text>`);
+      const notes = problems.length ? `<div class="section-notes" role="status">${problems.map(problem => `<p>${esc(problem)}</p>`).join("")}</div>` : '';
+      $("fig-name").textContent = bv('name') || '';
+      const sectionSvg = section ? `<svg viewBox="${x - 28} ${y - 8} ${width + 38} ${height + 38}" role="img" aria-label="รูปหน้าตัดคานตามสัดส่วน" class="section-image${sectionHit ? ' hl' : ''}">${section}</svg>` : '';
+      const elevationKey = `<p class="elevation-key${HLF === 'L' ? ' on' : ''}"><strong>L = ศูนย์กลางเสาถึงศูนย์กลางเสา</strong>${tn > 0 || bn > 0 ? '<span class="key-top">เหล็กหลักบน/ล่าง</span>' : ''}${hz ? '<span class="key-links">เหล็กปลอก</span>' : ''}${sn > 0 ? '<span class="key-extra">เหล็กเสริมพิเศษ</span>' : ''}${kn > 0 ? '<span class="key-extra">เหล็กคอม้า</span>' : ''}</p>`;
+      const markup = `<figure><figcaption>รูปหน้าตัด</figcaption>${sectionSvg ? `<div class="section-preview"><div class="section-drawing">${sectionSvg}</div><ul class="section-key">${sectionKey}</ul></div>` : ''}${notes}</figure><figure><figcaption>รูปด้านข้าง${SP.length ? ` · ช่วงแถว ${spanIndex + 1}` : ''}</figcaption>${elevationKey}<svg viewBox="208 12 424 186" role="img" aria-label="รูปด้านข้างคาน" class="elevation-image${hit ? ' hl' : ''}">${elevation}</svg></figure>`;
+      $("fig").innerHTML = markup;
+      if ($("preview-dialog").open) $("preview-dialog-fig").innerHTML = markup;
+    }
+    $("preview-expand").addEventListener('click', () => {
+      const dialog = $("preview-dialog");
+      if (dialog.open) return;
+      const name = $("fig-name").textContent;
+      $("preview-dialog-title").textContent = name ? `รูปประกอบคาน ${name}` : 'รูปประกอบคาน';
+      $("preview-dialog-fig").innerHTML = $("fig").innerHTML;
+      dialog.showModal();
+    });
+    $("soil-expand").addEventListener('click', () => {
+      const dialog = $("preview-dialog");
+      if (dialog.open) return;
+      $("preview-dialog-title").textContent = 'รูปประกอบงานดิน';
+      $("preview-dialog-fig").innerHTML = $("sfigbox").innerHTML;
+      dialog.showModal();
+    });
+    $("printBtn").onclick = () => window.print();
+    $("bform").addEventListener("focusin", e => { HLF = (e.target.id || "").slice(2); fig() });
+    $("bform").addEventListener("focusout", () => { HLF = ""; fig() });
+    $("spans").addEventListener('focusin', e => {
+      if (e.target.dataset.i === undefined) return;
+      activePreviewSpan = Number(e.target.dataset.i);
+      HLF = 'L'; fig();
+    });
+    $("spans").addEventListener('focusout', () => { HLF = ''; fig() });
+    const EX = {
+      gb1: { v: { name: "GB1", type: "GB", b: .15, h: .4, W: .15, pct: 80, tn: 2, td: 12, bn: 3, bd: 12, kn: 0, sn: 0, zd: 6, zs: .15 }, sp: [{ L: 4, n: 4 }, { L: 3.5, n: 6 }], ref: "ตัวอย่าง 6.1 ที่หนังสือให้ไว้: คอนกรีต 2.22 ลบ.ม., ไม้แบบ 29.60 ตร.ม., ตะปู 7.40 กก., เหล็ก DB12 208.50 ม., RB6 262 ม. (คานคอดินจึงไม่มีไม้ค้ำยัน)" },
+      gb2: { v: { name: "GB2", type: "GB", b: .2, h: .4, W: .2, pct: 80, tn: 2, td: 16, bn: 3, bd: 12, kn: 2, kd: 16, sn: 0, zd: 6, zs: .15 }, sp: [{ L: 1.5, n: 3 }], ref: "ตัวอย่าง 6.2 ที่หนังสือให้ไว้: คอนกรีต 0.36 ลบ.ม., DB12 18.18 ม., DB16 คอม้า 14.52 ม., RB6 36.30 ม. มี 2 จุดที่หนังสือคำนวณคลาดเคลื่อน: ไม้แบบ 0.80×4.50 = 3.60 ตร.ม. (หนังสือพิมพ์ 2.80) และ DB16 เหล็กบน 2.14×2×3 = 12.84 ม. (หนังสือพิมพ์ 18.84) โปรแกรมจึงได้ไม้แบบ 3.60 ตร.ม. และ DB16 รวม 27.36 ม. (หนังสือ 33.36)" },
+      b1: { v: {}, sp: [{ L: 3.5, n: 13 }, { L: 3, n: 3 }], ref: "ตัวอย่าง 6.3 ที่หนังสือให้ไว้: คอนกรีต 4.36 ลบ.ม., ไม้แบบ 54.50 ตร.ม., ไม้คร่าว 9.81 ลบ.ฟ., ไม้ค้ำยัน 55 ต้น, ตะปู 13.63 กก., DB16 388.44 ม., DB12 168.04 ม., RB6 324.50 ม." },
+      detail1: { v: { name: 'ภาพ-1', ref: 'ภาพหน้าตัด 1', b: .20, h: .40, tn: 2, td: 12, bn: 2, bd: 16, sn: 2, sd: 16, sm: 'mid', sf: .75, sh: 0, zd: 6, zs: .15, zf: 'hooks' }, sp: [{ L: 3.5, n: 1 }], ref: 'ภาพ 1 · บน 2-DB12 ล่าง 2-DB16 เสริมล่าง 2-DB16 กลางช่วง 3/4L ปลอก RB6 @ 0.15 ม. · ช่วงคาน 3.50 ม. หน้าตัดเสา ระยะหุ้ม ช่องว่างชั้น และระยะงอเป็นค่าประกอบตัวอย่าง ให้แก้ตามแบบจริง' },
+      detail2: { v: { name: 'ภาพ-2', ref: 'ภาพหน้าตัด 2', b: .20, h: .45, tn: 5, td: 16, tn2: 2, bn: 5, bd: 16, bn2: 2, sn: 0, zd: 9, zs: .15, zf: 'hooks' }, sp: [{ L: 3.5, n: 1 }], ref: 'ภาพ 2 · บนและล่างฝั่งละ 5-DB16 จัดชั้นละ 3+2 เส้น ปลอก RB9 @ 0.15 ม. · ช่วงคาน 3.50 ม. หน้าตัดเสา ระยะหุ้ม ช่องว่างชั้น และระยะงอเป็นค่าประกอบตัวอย่าง ให้แก้ตามแบบจริง' }
+    };
+    $("bex").addEventListener("change", e => {
+      const val = e.target.value, x = EX[val]; if (!x) return;
+      const base = String(x.v.name || BD.name).trim();
+      const used = new Set(BM.map(b => String(b.v.name ?? BD.name).trim().toUpperCase()));
+      let name = base, i = 2;
+      while (used.has(name.toUpperCase())) name = `${base}-${i++}`;
+      BM.push({ id: newBeamId(), v: { ...x.v, name }, sp: x.sp.map(q => ({ ...q })), example: val });
+      cur = BM.length - 1;
+      e.target.value = '';
+      go();
+      say(`เพิ่มแถบตัวอย่างคาน ${name} แล้ว`);
+    });
+    go();
+    // presets list
+    $("preset").innerHTML = PRESETS.map((p, i) => `<option value="${i}">${esc(p[0])} – ${esc(p[1])}</option>`).join("");
+    $("rows").addEventListener("input", e => {
+      const k = e.target.dataset.k; if (!k) return;
+      const r = S.rows.find(x => x.id == e.target.closest("tr").dataset.id);
+      if (!r || (r.source && (k === 'qty' || k === 'unit'))) return;
+      r[k] = (k === "name" || k === "unit") ? e.target.value : num(e.target.value); calc();
+    });
+    $("rows").addEventListener("click", e => {
+      const id = e.target.dataset.del; if (!id) return;
+      S.rows = S.rows.filter(x => x.id != id); render();
+    });
+    $("addPreset").onclick = () => { S.rows.push(mk(PRESETS[$("preset").value], 0)); render(); say("เพิ่มรายการแล้ว ใส่ปริมาณได้เลย") };
+    $("addBlank").onclick = () => { S.rows.push({ id: uid++, cat: G[GI].t[TI].c || G[GI].t[0].c, name: "รายการใหม่", unit: "หน่วย", qty: 0, mat: 0, lab: 0 }); render() };
+    let armed = false;
+    $("clearAll").onclick = () => {
+      if (!armed) { armed = true; $("clearAll").textContent = "กดอีกครั้งเพื่อยืนยันล้าง"; setTimeout(() => { armed = false; $("clearAll").textContent = "ล้างทั้งหมด" }, 3000); return }
+      S.rows = []; armed = false; $("clearAll").textContent = "ล้างทั้งหมด"; render();
+    };
+    $("copyCsv").onclick = async () => {
+      const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+      let t = "หมวด,รายการ,หน่วย,ปริมาณ,วัสดุ/หน่วย,แรง/หน่วย,รวมวัสดุ,รวมแรง,รวม\n";
+      for (const r of S.rows) { const m = r.qty * r.mat, l = r.qty * r.lab; t += [q(r.cat), q(r.name), q(r.unit), r.qty, r.mat, r.lab, m, l, m + l].join(",") + "\n" }
+      t += `\nราคารวมทั้งสิ้น,${$("sTotal").textContent}`;
+      try { await navigator.clipboard.writeText(t); say("คัดลอกแล้ว วางลงใน Excel หรือ Google Sheets ได้") } catch (e) { say("คัดลอกไม่สำเร็จ ลองใช้ปุ่มพิมพ์ของเบราว์เซอร์แทน") }
+    };
+    ["pname", "area", "ovh", "cont", "vat"].forEach(i => $(i).addEventListener("input", calc));
+    $("theme").addEventListener("change", () => { applyTheme(); save() });
+    // ---- navigation ----
+    const T = (n, i, c) => ({ n, i, c });
+    const IC = {
+      g1: '<path d="M4 20V5M20 20V5M4 5h16M4 12h16M2 20h20"/><path class="f" d="M4 5h16v7H4z"/>',
+      g2: '<path class="f" d="M5 11l7-6 7 6v9H5z"/><path d="M3 12l9-8 9 8M10 20v-5h4v5"/>',
+      g3: '<circle class="f" cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+      soil: '<path d="M3 7c3-2 6 2 9 0s6 2 9 0M3 12c3-2 6 2 9 0s6 2 9 0M3 17c3-2 6 2 9 0s6 2 9 0"/><path class="f" d="M3 19c3-2 6 2 9 0s6 2 9 0v2H3z"/>',
+      foot: '<path class="f" d="M3 17h18v4H3z"/><path d="M3 17h18v4H3zM9 17V4h6v13"/>',
+      col: '<path class="f" d="M9 3h6v18H9z"/><path d="M5 3h14M5 21h14M9 3v18M15 3v18"/>',
+      beam: '<path class="f" d="M4 9h16v6H4z"/><path d="M4 9h16v6H4zM2 5v14M22 5v14M8 9v6M12 9v6M16 9v6"/>',
+      slab: '<path class="f" d="M3 11l9-5 9 5-9 5z"/><path d="M3 11l9-5 9 5-9 5zM3 11v3l9 5 9-5v-3M12 16v3"/>',
+      stair: '<path class="f" d="M4 20v-4h4v-4h4V8h4V4h4v16z"/><path d="M4 20v-4h4v-4h4V8h4V4h4M4 20h16"/>',
+      rebar: '<rect x="5" y="4" width="14" height="16" rx="2"/><circle class="f" cx="9" cy="8" r="1.4"/><circle class="f" cx="15" cy="8" r="1.4"/><circle class="f" cx="9" cy="16" r="1.4"/><circle class="f" cx="12" cy="16" r="1.4"/><circle class="f" cx="15" cy="16" r="1.4"/>',
+      roof: '<path class="f" d="M2 12l10-8 10 8z"/><path d="M6 12v8h12v-8M10 20v-4h4v4"/>',
+      sum: '<rect class="f" x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM8.5 12h7M8.5 16h5"/>',
+      wall: '<rect class="f" x="3" y="5" width="18" height="14" rx="1"/><path d="M3 10h18M3 15h18M9 5v5M15 10v5M9 15v4"/>',
+      tile: '<rect class="f" x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect class="f" x="13" y="13" width="7" height="7"/>',
+      ceil: '<path d="M3 4h18M12 4v5M9 18l-1 2M12 18v2M15 18l1 2"/><path class="f" d="M7 9h10l2 5H5z"/>',
+      door: '<path class="f" d="M5 3h9v18H5z"/><path d="M5 3h9v18H5zM3 21h18M11 12h.01M17 8h4v6h-4z"/>',
+      paint: '<rect class="f" x="4" y="4" width="13" height="5" rx="1"/><path d="M17 6.5h3v5h-9v3M11 14.5v6"/>',
+      san: '<path class="f" d="M7 4h10v5H7z"/><path d="M7 4h10v5H7zM5 11h14c0 4-2 6-5 7v3h-4v-3c-3-1-5-3-5-7z"/>',
+      elec: '<path class="f" d="M13 3L5 13h6l-1 8 8-10h-6z"/>',
+      water: '<path class="f" d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
+      drain: '<circle class="f" cx="12" cy="12" r="9"/><path d="M8 9h8M7 12h10M8 15h8"/>',
+      ac: '<rect class="f" x="3" y="5" width="18" height="7" rx="1.5"/><path d="M3 12.5h18M7 15v2M12 15v4M17 15v2"/>'
+    };
+    const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k] || ""}</svg>`;
+    const G = [{ n: "งานโครงสร้าง", i: "g1", t: [T("งานดิน", "soil", "งานดิน"), T("ฐานราก", "foot", "งานฐานราก"), T("เสา", "col", "งานเสา"), T("คาน", "beam", "งานคาน"), T("พื้น", "slab", "งานพื้น"), T("บันได", "stair", "งานบันได"), T("เหล็กเสริม (กรมบัญชีกลาง)", "rebar", "เหล็กเสริมกรมบัญชีกลาง"), T("หลังคา", "roof", "งานหลังคา"), T("สรุปงานโครงสร้าง", "sum", null)] },
+    { n: "งานสถาปัตยกรรม", i: "g2", t: [T("ผนัง", "wall", "งานผนัง"), T("พื้นและกระเบื้อง", "tile", "งานพื้นและกระเบื้อง"), T("ฝ้าเพดาน", "ceil", "งานฝ้าเพดาน"), T("ประตู-หน้าต่าง", "door", "งานประตูหน้าต่าง"), T("ทาสี", "paint", "งานทาสี"), T("สุขภัณฑ์", "san", "งานสุขภัณฑ์"), T("สรุปงานสถาปัตย์", "sum", null)] },
+    { n: "งานระบบ", i: "g3", t: [T("ไฟฟ้า", "elec", "ระบบไฟฟ้า"), T("ประปา", "water", "ระบบประปา"), T("สุขาภิบาล", "drain", "ระบบสุขาภิบาล"), T("ปรับอากาศ", "ac", "ระบบปรับอากาศ"), T("สรุปงานระบบ", "sum", null)] }];
+    let GI = 0, TI = 0;
+    const gcats = g => g.t.filter(x => x.c).map(x => x.c);
+    function visRows() { const g = G[GI], t = g.t[TI], all = G.flatMap(gcats); return S.rows.filter(r => t.c ? r.cat === t.c : gcats(g).includes(r.cat) || (GI === 0 && !all.includes(r.cat))) }
+    function updateTileBadges() {
+      const counts = {}, g = G[GI], all = G.flatMap(gcats);
+      for (const r of S.rows) counts[r.cat] = (counts[r.cat] || 0) + 1;
+      const grpTotal = gcats(g).reduce((s, c) => s + (counts[c] || 0), 0) + (GI === 0 ? S.rows.filter(r => !all.includes(r.cat)).length : 0);
+      document.querySelectorAll('#nav .tile').forEach(btn => {
+        const c = btn.dataset.cat, n = c ? (counts[c] || 0) : grpTotal, b = btn.querySelector('.tbadge');
+        if (!b) return;
+        b.textContent = n;
+        b.hidden = !n;
+      });
+    }
+    function drawNav() {
+      const g = G[GI], t = g.t[TI], cs = t.c ? [t.c] : gcats(g);
+      $("nav").innerHTML = `<div class="grp">${G.map((x, i) => `<button data-g="${i}"${i === GI ? ' class="primary"' : ""}>${ic(x.i)} ${x.n}</button>`).join("")}</div><div class="tiles">${g.t.map((x, i) => `<button class="tile${i === TI ? " on" : ""}" data-t="${i}" data-cat="${x.c || ''}"><span>${ic(x.i)}</span>${x.n}<em class="tbadge" hidden></em></button>`).join("")}</div>`;
+      const isBeam = t.c === 'งานคาน';
+      $("beamCard").style.display = isBeam ? "" : "none";
+      $("beam-preview").hidden = !isBeam;
+      $("soil-preview").hidden = t.c !== 'งานดิน';
+      $("soilCard").style.display = t.c === 'งานดิน' ? "" : "none";
+      $("work-layout").classList.toggle('beam-open', isBeam || t.c === 'งานดิน');
+      $("catNote").textContent = (t.c === "งานคาน" || t.c === "งานดิน") ? "" : !t.c ? "สรุปยอดแต่ละหมวดของกลุ่มนี้ และรายการทั้งหมด" : GI === 0 ? "เลือกรายการสำเร็จรูปแล้วกรอกปริมาณเองได้ (ตัวถอดปริมาณตามสูตรของหมวดนี้ยังไม่ได้ทำ)" : "เลือกรายการแล้วกรอกปริมาณและราคาเองได้";
+      $("preset").innerHTML = PRESETS.map((p, i) => cs.includes(p[0]) ? `<option value="${i}">${t.c ? "" : p[0] + " – "}${p[1]}</option>` : "").join("");
+      updateTileBadges();
+    }
+    function drawSum() {
+      const g = G[GI]; if (g.t[TI].c) { $("sumBox").innerHTML = ""; return }
+      const rows = g.t.filter(x => x.c).map(x => { let m = 0, l = 0; S.rows.filter(r => r.cat === x.c).forEach(r => { m += num(r.qty) * num(r.mat); l += num(r.qty) * num(r.lab) }); return `<tr><td>${ic(x.i)} ${x.n}</td><td class="n">${f(m)}</td><td class="n">${f(l)}</td><td class="n">${f(m + l)}</td></tr>` }).join("");
+      $("sumBox").innerHTML = `<div class="tablebox" style="margin-bottom:12px"><table style="min-width:0"><thead><tr><th>หมวด</th><th class="n">วัสดุ</th><th class="n">แรง</th><th class="n">รวม</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+    $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.g !== undefined) { GI = +b.dataset.g; TI = 0 } else TI = +b.dataset.t; drawNav(); render() });
+    drawNav(); loadVals(); render();
+    // ---- งานดิน (หนังสือ บทที่ 3) ----
+    const SOILMAT = { sand: ['ทราย', 40, 25], soil: ['ดิน', 60, 30], laterite: ['ดินลูกรัง', 60, 35], brick: ['อิฐหัก', 50, 25] };
+    const newGroup = (o = {}) => ({ id: uid++, name: 'F1', A: '', B: '', H: '', n: '', sand: '', lean: '', ft: '', cw: '', cl: '', ch: '', ...o });
+    const EX31 = () => ({ method: 'pct', pct: 30, gap: 0.5, groups: [newGroup({ A: 1.2, B: 1.2, H: 1.3, n: 15, sand: 0.05, lean: 0.05, ft: 0.2, cw: 0.2, cl: 0.2, ch: 1 })] });
+    const newFill = (o = {}) => ({ id: uid++, name: 'พื้นที่ถม 1', shape: 'rect', w: '', l: '', d: '', tw: '', tl: '', bw: '', bl: '', h: '', mode: 'machine', mat: 'laterite', pct: 60, ...o });
+    let SD = S.soil && Array.isArray(S.soil.groups) && S.soil.groups.length && (Array.isArray(S.soil.fills) && S.soil.fills.length || S.soil.fill)
+      ? S.soil
+      : { ...EX31(), fills: [newFill()] };
+    if (!Array.isArray(SD.fills) || !SD.fills.length) SD.fills = [newFill(SD.fill || {})];
+    SD.fills.forEach((fl, idx) => { if (!fl.id) fl.id = uid++; if (!fl.name) fl.name = `พื้นที่ถม ${idx + 1}`; });
+    const r2s = x => Math.round(x * 100) / 100;
+    function uniqSoilName(arr, base) {
+      const used = new Set(arr.map(x => String(x.name || '').trim()));
+      if (!used.has(base)) return base;
+      let i = 2; while (used.has(`${base} (${i})`)) i++;
+      return `${base} (${i})`;
+    }
+    function soilCompute() {
+      const pc = SD.method === 'pct', p = num(SD.pct), gap = num(SD.gap), items = [], lines = []; let tex = 0;
+      for (const g of SD.groups) {
+        const A = num(g.A), B = num(g.B), H = num(g.H), n = num(g.n), nm = g.name || 'ฐานราก';
+        const v = (pc ? A * B * H * (1 + p / 100) : (A + 2 * gap) * (B + 2 * gap) * H) * n;
+        const dOne = A * B * (num(g.sand) + num(g.lean) + num(g.ft)) + num(g.cw) * num(g.cl) * num(g.ch), d = dOne * n, back = v - d;
+        tex += v;
+        const exStep = pc ? `ปริมาตรขุด = A × B × H × ${f(1 + p / 100)} × จำนวน = ${f(A)} × ${f(B)} × ${f(H)} × ${f(1 + p / 100)} × ${f(n)} = ${f(v)} ลบ.ม.` : `ปริมาตรขุด = (A + 2×${f(gap)}) × (B + 2×${f(gap)}) × H × จำนวน = ${f(A + 2 * gap)} × ${f(B + 2 * gap)} × ${f(H)} × ${f(n)} = ${f(v)} ลบ.ม.`;
+        lines.push([`ขุดดิน ${nm}`, v, 'ลบ.ม.']);
+        if (v > 0) items.push({ key: `g${g.id}-ex`, item: `ขุดดินฐานราก ${nm}`, qty: v, mat: 0, lab: 180, ctx: `งานขุดดิน ${nm} · ${pc ? `เผื่อพังทลาย ${f(p)}%` : `เผื่อที่ทำงานข้างละ ${f(gap)} ม.`}`, steps: [exStep] });
+        if (d > 0 && back > 0) {
+          lines.push([`แทนที่ ${nm}`, d, 'ลบ.ม.'], [`ถมกลับคืน ${nm}`, back, 'ลบ.ม.']);
+          items.push({ key: `g${g.id}-bk`, item: `ถมดินกลับคืน ${nm}`, qty: back, mat: 0, lab: 120, ctx: `ถมกลับคืน ${nm} (ค่าแรงอย่างเดียว)`, steps: [exStep, `ปริมาตรแทนที่ต่อฐานราก = ทราย + คอนกรีตหยาบ + ฐานราก + ตอม่อ = ${f(dOne)} ลบ.ม. × ${f(n)} ฐานราก = ${f(d)} ลบ.ม.`, `ถมกลับคืน = ปริมาตรขุด − ปริมาตรแทนที่ = ${f(v)} − ${f(d)} = ${f(back)} ลบ.ม.`] });
+        }
+      }
+      for (const F of SD.fills) {
+        const h = num(F.h), mt = SOILMAT[F.mat] || SOILMAT.soil, fp = F.mode === 'machine' ? mt[1] : mt[2], fnm = F.name || 'พื้นที่ถม'; let V0 = 0, st = '';
+        if (F.shape === 'circle') { const r = num(F.d) / 2; V0 = 3.14 * r * r * h; st = `V = π r² H = 3.14 × ${f(r)}² × ${f(h)} = ${f(V0)} ลบ.ม.` }
+        else if (F.shape === 'prism') { const a1 = num(F.tw) * num(F.tl), a2 = num(F.bw) * num(F.bl); V0 = (a1 + a2 + Math.sqrt(a1 * a2)) * h / 3; st = `V = (A₁ + A₂ + √(A₁A₂)) × H/3 = (${f(a1)} + ${f(a2)} + ${f(Math.sqrt(a1 * a2))}) × ${f(h)}/3 = ${f(V0)} ลบ.ม.` }
+        else { V0 = num(F.w) * num(F.l) * h; st = `V = กว้าง × ยาว × สูง = ${f(num(F.w))} × ${f(num(F.l))} × ${f(h)} = ${f(V0)} ลบ.ม.` }
+        const VQ = V0 * (1 + fp / 100);
+        if (V0 > 0) {
+          lines.push([`ถมปรับระดับ ${fnm} (ก่อนเผื่อ)`, V0, 'ลบ.ม.'], [`ถมปรับระดับ ${fnm} เผื่ออัดแน่น ${f(fp)}%`, VQ, 'ลบ.ม.']);
+          items.push({ key: `f${F.id}`, item: `ถมปรับระดับ ${fnm} ด้วย${mt[0]} (${F.mode === 'machine' ? 'เครื่องจักร' : 'แรงงาน'})`, qty: VQ, mat: 250, lab: 120, ctx: `ถมปรับระดับ ${fnm} · ${mt[0]} เผื่ออัดแน่น ${f(fp)}%`, steps: [st, `ปริมาตรถม = ${f(V0)} × ${f(1 + fp / 100)} = ${f(VQ)} ลบ.ม.`] });
+        }
+      }
+      lines.push(['รวมปริมาตรขุดดิน', tex, 'ลบ.ม.']);
+      return { items, lines };
+    }
+    function soilShow() {
+      const R = soilCompute();
+      $("sres").innerHTML = `<table><tbody>${R.lines.map(l => `<tr><td>${esc(l[0])}</td><td class="n">${f(l[1])} ${l[2]}</td></tr>`).join('')}</tbody></table>`;
+      S.soil = SD; persist(); sFigUpdate();
+    }
+const sIn=(attr,k,label,v,ph='0.00')=>`<div><label>${label}</label><input ${attr} data-k="${k}" type="number" min="0" step="any" value="${esc(v)}" placeholder="${ph}" aria-label="${esc(label)}"></div>`;
+const sSel=(attr,k,label,v,opts)=>`<div><label>${label}</label><select ${attr} data-k="${k}">${opts.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('')}</select></div>`;
+function drawSoil(){
+  const cf=SD.fills.find(x=>x.id==SFF)||SD.fills[0];SFF=cf.id;
+  const pc=SD.method==='pct';
+  SD.pct=30;
+  {const m=SOILMAT[cf.mat]||SOILMAT.soil;cf.pct=cf.mode==='machine'?m[1]:m[2]}
+  const glob=sSel('data-s="1"','method','วิธีคิดปริมาตรขุด',SD.method,[['pct','เผื่อเป็นร้อยละ (3.4.1)'],['gap','เผื่อที่ทำงานรอบฐานราก (3.4.2)']])+(pc?'<div><label>เผื่อพังทลาย/ทำงาน (%)<span class="std-pill">มาตรฐาน</span></label><input data-s="1" data-k="pct" type="number" value="30" readonly title="ตามเกณฑ์กรมบัญชีกลาง (งานขุดดินฐานรากเผื่อกันดินพังและทำงาน 30%)"></div>':sIn('data-s="1"','gap','เผื่อที่ทำงานข้างละ (ม.)',SD.gap,'0.50'));
+  const cg=SD.groups.find(x=>x.id==SFG)||SD.groups[0];SFG=cg.id;
+  const tabs=`<div class="tools" style="margin:10px 0 0">${SD.groups.map(x=>`<button type="button" data-stab="${x.id}"${x.id===cg.id?' class="primary"':''}>${esc(x.name||'ฐานราก')}</button>`).join('')}<button type="button" id="sAddG">+ เพิ่มชนิดฐานราก</button></div>`;
+  const groups=tabs+[cg].map(g=>{const a=`data-g="${g.id}"`;return `<div class="gh">ฐานราก ${esc(g.name)}${SD.groups.length>1?` <button class="del" data-sdel="${g.id}" type="button">ลบ</button>`:''}</div><div class="grid"><div><label>ชื่อ/รหัสฐานราก</label><input ${a} data-k="name" value="${esc(g.name)}" placeholder="เช่น F1"></div>${sIn(a,'A','A กว้าง (ม.)',g.A)}${sIn(a,'B','B ยาว (ม.)',g.B)}${sIn(a,'H','H ลึกจากดินเดิมถึงท้องหลุม (ม.)',g.H)}${sIn(a,'n','จำนวนฐานราก',g.n,'0')}${sIn(a,'sand','ทรายหยาบหนา (ม.)',g.sand,'ใช้หาปริมาตรแทนที่')}${sIn(a,'lean','คอนกรีตหยาบหนา (ม.)',g.lean)}${sIn(a,'ft','ฐานรากหนา (ม.)',g.ft)}${sIn(a,'cw','ตอม่อกว้าง (ม.)',g.cw)}${sIn(a,'cl','ตอม่อยาว (ม.)',g.cl)}${sIn(a,'ch','ตอม่อสูงในหลุม (ม.)',g.ch)}</div>`}).join('');
+  const ftabs=`<div class="tools" style="margin:10px 0 0">${SD.fills.map(x=>`<button type="button" data-ftab="${x.id}"${x.id===cf.id?' class="primary"':''}>${esc(x.name||'พื้นที่ถม')}</button>`).join('')}<button type="button" id="sAddF">+ เพิ่มพื้นที่ถม</button></div>`;
+  const fa=`data-f="${cf.id}"`;
+  let dims;
+  if(cf.shape==='circle')dims=sIn(fa,'d','เส้นผ่านศูนย์กลาง (ม.)',cf.d);
+  else if(cf.shape==='prism')dims=sIn(fa,'tw','ปากหลุม กว้าง (ม.)',cf.tw)+sIn(fa,'tl','ปากหลุม ยาว (ม.)',cf.tl)+sIn(fa,'bw','ก้นหลุม กว้าง (ม.)',cf.bw)+sIn(fa,'bl','ก้นหลุม ยาว (ม.)',cf.bl);
+  else dims=sIn(fa,'w','กว้าง (ม.)',cf.w)+sIn(fa,'l','ยาว (ม.)',cf.l);
+  const fillForm=`<div class="gh">ถมปรับระดับ: ${esc(cf.name||'พื้นที่ถม')}${SD.fills.length>1?` <button class="del" data-sfdel="${cf.id}" type="button">ลบ</button>`:''}</div><div class="grid"><div><label>ชื่อพื้นที่ถม</label><input ${fa} data-k="name" value="${esc(cf.name)}" placeholder="เช่น พื้นที่ถม 1"></div>${sSel(fa,'shape','รูปร่างพื้นที่ถม',cf.shape,[['rect','สี่เหลี่ยม'],['circle','วงกลม'],['prism','หลุมทรงตัดปลาย (ปากกว้าง ก้นแคบ)']])}${dims}${sIn(fa,'h','H ความสูง/ความลึกที่ถม (ม.)',cf.h)}${sSel(fa,'mode','วิธีถม',cf.mode,[['machine','เครื่องจักร'],['labor','แรงงาน']])}${sSel(fa,'mat','วัสดุถม',cf.mat,Object.entries(SOILMAT).map(([k,v])=>[k,v[0]]))}<div><label>เผื่ออัดแน่น (%)<span class="std-pill">มาตรฐาน</span></label><input ${fa} data-k="pct" type="number" value="${esc(cf.pct)}" readonly title="ตามเกณฑ์กรมบัญชีกลาง (อัตโนมัติตามชนิดวัสดุและวิธีถม)"></div></div>`;
+  $("sbody").innerHTML=`<div class="gh">1) ขุดดินและถมกลับคืน</div><p class="gh-hint"><b>ใช้เมื่อ:</b> ขุดหลุมฐานราก/บ่อแล้วนำ<b>ดินเดิมที่ขุดได้</b>มากลบคืนรอบฐานรากและตอม่อให้เท่าระดับดินเดิม (งานถมกลับคืนคิด<b>เฉพาะค่าแรง</b> ไม่ต้องซื้อดินเพิ่ม)</p><div class="grid">${glob}</div>${groups}<div class="gh">2) ถมปรับระดับ (พื้นที่ × ความสูง × เผื่ออัดแน่น)</div><p class="gh-hint"><b>ใช้เมื่อ:</b> ต้อง<b>สั่งซื้อดิน/ทราย/ลูกรังจากภายนอกมาถมเพิ่ม</b> เพื่อยกระดับพื้นที่ก่อสร้างหรือถมบ่อ/หลุมเดิม (คิดทั้ง<b>ค่าวัสดุ + ค่าแรง/เครื่องจักร</b> และเผื่อการยุบตัวจากการบดอัดแน่น) · <b>สี่เหลี่ยม:</b> ลาน/ใต้พื้นอาคาร · <b>วงกลม:</b> บ่อ/สระกลม · <b>ทรงตัดปลาย:</b> บ่อที่ปากกว้างกว่าก้น</p>${ftabs}${fillForm}`;
+  $("snote").textContent=cf.shape==='prism'?'หมายเหตุ: ตัวอย่าง 3.6 ในหนังสือพิมพ์ผลคูณเป็น 279.58 แต่คำนวณตามสูตรเดียวกันได้ 382.27 โปรแกรมใช้ค่าที่คำนวณตามสูตร':'เกณฑ์กรมบัญชีกลาง: ขุดฐานรากเผื่อพังทลาย 30% (หรือเผื่อข้างละ 0.50 ม. กรณีลึกเกิน 2 ม.) · ถมปรับระดับ เครื่องจักร: ทราย 40, ดิน 60, ลูกรัง 60, อิฐหัก 50% · แรงงาน: ทราย 25, ดิน 30, ลูกรัง 35, อิฐหัก 25%';
+  $("sfigbox").innerHTML=GFIG+(FFIG[cf.shape]||FFIG.rect);
+  soilShow();
+}
+$("soilCard").addEventListener('input',e=>{
+  const el=e.target,k=el.dataset.k;if(!k||el.tagName==='SELECT')return;
+  if(el.dataset.g){const g=SD.groups.find(x=>x.id==el.dataset.g);if(g)g[k]=el.value;if(k==='name'){const tb=document.querySelector(`[data-stab="${el.dataset.g}"]`);if(tb)tb.textContent=el.value||'ฐานราก'}}
+  else if(el.dataset.f){const fl=SD.fills.find(x=>x.id==el.dataset.f);if(fl)fl[k]=el.value;if(k==='name'){const tb=document.querySelector(`[data-ftab="${el.dataset.f}"]`);if(tb)tb.textContent=el.value||'พื้นที่ถม'}}
+  else if(el.dataset.s)SD[k]=el.value;
+  soilShow();
+});
+$("soilCard").addEventListener('change',e=>{
+  const el=e.target,k=el.dataset.k;if(el.tagName!=='SELECT'||!k)return;
+  if(el.dataset.s)SD[k]=el.value;
+  else if(el.dataset.f){const fl=SD.fills.find(x=>x.id==el.dataset.f);if(fl){fl[k]=el.value;if(k==='mode'||k==='mat'){const m=SOILMAT[fl.mat]||SOILMAT.soil;fl.pct=fl.mode==='machine'?m[1]:m[2]}}}
+  drawSoil();
+});
+$("soilCard").addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='sAddG'){const ng=newGroup({name:uniqSoilName(SD.groups,'F'+(SD.groups.length+1))});SD.groups.push(ng);SFG=ng.id;drawSoil()}
+  else if(b.dataset.stab){SFG=b.dataset.stab;drawSoil()}
+  else if(b.dataset.sdel){SD.groups=SD.groups.filter(x=>x.id!=b.dataset.sdel);drawSoil()}
+  else if(b.id==='sAddF'){const nf=newFill({name:uniqSoilName(SD.fills,'พื้นที่ถม '+(SD.fills.length+1))});SD.fills.push(nf);SFF=nf.id;drawSoil()}
+  else if(b.dataset.ftab){SFF=b.dataset.ftab;drawSoil()}
+  else if(b.dataset.sfdel){SD.fills=SD.fills.filter(x=>x.id!=b.dataset.sfdel);drawSoil()}
+});
+$("sex").addEventListener('change',e=>{
+  const v=e.target.value;e.target.value='';if(!v)return;
+  let label='';
+  if(v==='e31'){SD.method='pct';SD.pct=30;const ng=newGroup({name:uniqSoilName(SD.groups,'ตย.3.1 (F1)'),A:1.2,B:1.2,H:1.3,n:15,sand:0.05,lean:0.05,ft:0.2,cw:0.2,cl:0.2,ch:1});SD.groups.push(ng);SFG=ng.id;label=ng.name}
+  else if(v==='e33'){SD.method='gap';SD.gap=0.5;const ng=newGroup({name:uniqSoilName(SD.groups,'ตย.3.3 (F1)'),A:1.2,B:1.2,H:1.3,n:15,sand:0.05,lean:0.05,ft:0.2,cw:0.2,cl:0.2,ch:1});SD.groups.push(ng);SFG=ng.id;label=ng.name}
+  else if(v==='e32'){SD.method='pct';SD.pct=30;const ng=newGroup({name:uniqSoilName(SD.groups,'ตย.3.2 บ่อดักไขมัน'),A:0.66,B:0.66,H:0.52,n:1});SD.groups.push(ng);SFG=ng.id;label=ng.name}
+  else if(v==='e35'){const nf=newFill({name:uniqSoilName(SD.fills,'ตย.3.5 บ่อกลม'),shape:'circle',d:100,h:1.5});SD.fills.push(nf);SFF=nf.id;label=nf.name}
+  else if(v==='e36'){const nf=newFill({name:uniqSoilName(SD.fills,'ตย.3.6 ทรงตัดปลาย'),shape:'prism',tw:17,tl:24,bw:8,bl:16,h:1.5});SD.fills.push(nf);SFF=nf.id;label=nf.name}
+  drawSoil();
+  if(label)say(`เพิ่มแถบ ${label} แล้ว`);
+});
+const LEG='<div class="sfig-legend"><span><b style="background:var(--muted)"></b>ยังไม่กรอก</span><span><b style="background:#10b981"></b>กรอกแล้ว</span><span><b style="background:#f59e0b"></b>กำลังกรอก</span></div>';
+const GFIG=`<div class="sfig" data-fig="g"><div class="sfig-title">รูปที่ 1: รูปตัดหลุมขุดดินฐานรากและส่วนแทนที่</div><p class="sfig-sub">แสดงขอบเขตขุดดิน ระยะเผื่อ ความลึก H และชั้นวัสดุใต้ดิน (ทราย คอนกรีตหยาบ ฐานราก ตอม่อ) สำหรับคำนวณดินขุดและดินถมกลับคืน</p><svg viewBox="0 0 490 272" role="img" aria-label="รูปตัดหลุมขุดฐานราก"><polygon class="sp" data-h="pct,gap" points="76,40 324,40 324,222 76,222" stroke-dasharray="5 3"/><rect class="sp" data-h="sand" x="116" y="210" width="168" height="12"/><rect class="sp" data-h="lean" x="116" y="198" width="168" height="12"/><rect class="sp" data-h="ft" x="116" y="168" width="168" height="30"/><rect class="sp" data-h="cw,cl,ch" x="172" y="40" width="56" height="128"/><path class="gnd" d="M0 40H490"/><text x="342" y="33">ระดับดินเดิม</text><text data-h="n" data-dim="title" x="200" y="26" text-anchor="middle"></text><text data-h="pct,gap" x="96" y="109" text-anchor="middle">เผื่อ</text><text data-h="pct,gap" data-dim="allow" x="96" y="122" text-anchor="middle"></text><path class="dl" data-h="pct,gap" d="M78 128H114M78 124v8M114 124v8"/><text data-h="cw,cl,ch" x="234" y="96">ตอม่อ</text><text data-h="cw,cl,ch" data-dim="col" x="234" y="111"></text><path class="ld" d="M284 181H336M284 204L312 204L324 200H336M284 216L312 216L324 220H336"/><text data-h="ft" data-dim="ft" x="341" y="185">ฐานรากหนา</text><text data-h="lean" data-dim="lean" x="341" y="204">คอนกรีตหยาบหนา</text><text data-h="sand" data-dim="sand" x="341" y="223">ทรายหยาบหนา</text><path class="dl" data-h="H" d="M58 40V222M52 40H64M52 222H64"/><text data-h="H" x="50" y="128" text-anchor="end">H ลึก</text><text data-h="H" data-dim="H" x="50" y="143" text-anchor="end"></text><path class="dl" data-h="A,B" d="M116 240H284M116 235v10M284 235v10"/><text data-h="A,B" data-dim="AB" x="200" y="259" text-anchor="middle">A กว้าง / B ยาว ของฐานราก</text></svg>${LEG}</div>`;
+const FFIG={
+rect:`<div class="sfig" data-fig="f"><div class="sfig-title">รูปที่ 2: พื้นที่ถมปรับระดับ (รูปสี่เหลี่ยม)</div><p class="sfig-sub">แสดงขนาดกว้าง ยาว และความสูงที่ถม H สำหรับคำนวณปริมาตรงานถมปรับระดับ</p><svg viewBox="0 0 350 205" role="img" aria-label="พื้นที่ถมสี่เหลี่ยม"><polygon class="sp" data-h="w,l" points="66,70 216,70 264,40 114,40"/><polygon class="sp" data-h="h" points="66,70 216,70 216,160 66,160"/><polygon class="sp" data-h="l,h" points="216,70 264,40 264,130 216,160"/><path class="dl" data-h="w" d="M66 175H216M66 170v10M216 170v10"/><text data-h="w" data-dim="w" x="141" y="193" text-anchor="middle">กว้าง</text><path class="dl" data-h="l" d="M224 168L272 138"/><text data-h="l" data-dim="l" x="252" y="168">ยาว</text><path class="dl" data-h="h" d="M52 70V160M46 70H58M46 160H58"/><text data-h="h" x="44" y="110" text-anchor="end">H</text><text data-h="h" data-dim="h" x="44" y="125" text-anchor="end"></text></svg>${LEG}</div>`,
+circle:`<div class="sfig" data-fig="f"><div class="sfig-title">รูปที่ 2: พื้นที่ถมปรับระดับ (บ่อกลม / ทรงกระบอก)</div><p class="sfig-sub">แสดงเส้นผ่านศูนย์กลาง d และความลึกที่ถม H สำหรับคำนวณปริมาตรงานถมบ่อกลม</p><svg viewBox="0 0 340 195" role="img" aria-label="บ่อกลม"><path class="sp" data-h="h" d="M90 55V140A80 20 0 0 0 250 140V55z"/><ellipse class="sp" data-h="d" cx="170" cy="55" rx="80" ry="20"/><path class="dl" data-h="d" d="M90 55H250M90 50v10M250 50v10"/><text data-h="d" data-dim="d" x="170" y="27" text-anchor="middle">เส้นผ่านศูนย์กลาง d</text><path class="dl" data-h="h" d="M68 55V140M62 55H74M62 140H74"/><text data-h="h" x="58" y="94" text-anchor="end">H</text><text data-h="h" data-dim="h" x="58" y="109" text-anchor="end"></text></svg>${LEG}</div>`,
+prism:`<div class="sfig" data-fig="f"><div class="sfig-title">รูปที่ 2: พื้นที่ถมปรับระดับ (หลุมทรงตัดปลาย)</div><p class="sfig-sub">แสดงขนาดปากหลุม ก้นหลุม และความลึก H สำหรับคำนวณปริมาตรหลุมปากกว้างก้นแคบ</p><svg viewBox="0 0 355 195" role="img" aria-label="หลุมทรงตัดปลาย"><polygon class="sp" data-h="h" points="34,50 266,50 208,150 92,150"/><path class="dl" data-h="tw,tl" d="M34 38H266M34 33v10M266 33v10"/><text data-h="tw,tl" data-dim="top" x="150" y="26" text-anchor="middle">ปากหลุม กว้าง × ยาว</text><path class="dl" data-h="bw,bl" d="M92 164H208M92 159v10M208 159v10"/><text data-h="bw,bl" data-dim="bot" x="150" y="184" text-anchor="middle">ก้นหลุม กว้าง × ยาว</text><path class="dl" data-h="h" d="M284 50V150M278 50H290M278 150H290"/><text data-h="h" x="296" y="96">H</text><text data-h="h" data-dim="h" x="296" y="111"></text></svg>${LEG}</div>`};
+let SFK='',SFT='',SFG=null,SFF=null;
+function sFigUpdate(){
+  const g=SD.groups.find(x=>x.id==SFG)||SD.groups[0]||{},F=SD.fills.find(x=>x.id==SFF)||SD.fills[0]||{},src={g:{...g,pct:SD.pct,gap:SD.gap},f:F};
+  const d2=v=>{const n=num(v);return n>0?n.toFixed(2):''};
+  const dPair=(a,b,la,lb)=>{const sa=d2(a),sb=d2(b);return sa&&sb?`${la} ${sa} × ${lb} ${sb} ม.`:sa?`${la} ${sa} ม.`:sb?`${lb} ${sb} ม.`:''};
+  const dims={
+    g:{
+      title:`${g.name||'ฐานราก'}${num(g.n)>0?` (${Math.round(num(g.n))} ฐานราก)`:''}`,
+      allow:SD.method==='pct'?`+${num(SD.pct)}%`:(d2(SD.gap)?`${d2(SD.gap)} ม.`:'ข้างละ ?'),
+      H:d2(g.H)?`${d2(g.H)} ม.`:'',
+      AB:dPair(g.A,g.B,'A','B')||'A กว้าง / B ยาว ของฐานราก',
+      ft:d2(g.ft)?`ฐานราก ${d2(g.ft)} ม.`:'ฐานรากหนา',
+      lean:d2(g.lean)?`คอนกรีตหยาบ ${d2(g.lean)} ม.`:'คอนกรีตหยาบหนา',
+      sand:d2(g.sand)?`ทรายหยาบ ${d2(g.sand)} ม.`:'ทรายหยาบหนา',
+      col:[g.cw,g.cl,g.ch].some(x=>num(x)>0)?`${d2(g.cw)||'?'}×${d2(g.cl)||'?'}×${d2(g.ch)||'?'} ม.`:'(กว้าง×ยาว×สูง)'
+    },
+    f:{
+      w:d2(F.w)?`กว้าง ${d2(F.w)} ม.`:'กว้าง',
+      l:d2(F.l)?`ยาว ${d2(F.l)} ม.`:'ยาว',
+      d:d2(F.d)?`เส้นผ่านศูนย์กลาง d = ${d2(F.d)} ม.`:'เส้นผ่านศูนย์กลาง d',
+      h:d2(F.h)?`${d2(F.h)} ม.`:'',
+      top:(d2(F.tw)||d2(F.tl))?`ปากหลุม ${d2(F.tw)||'?'} × ${d2(F.tl)||'?'} ม.`:'ปากหลุม กว้าง × ยาว',
+      bot:(d2(F.bw)||d2(F.bl))?`ก้นหลุม ${d2(F.bw)||'?'} × ${d2(F.bl)||'?'} ม.`:'ก้นหลุม กว้าง × ยาว'
+    }
+  };
+  document.querySelectorAll('#soil-preview [data-dim]').forEach(el=>{
+    const t=el.closest('[data-fig]').dataset.fig,k=el.dataset.dim;
+    if(dims[t]&&k in dims[t])el.textContent=dims[t][k];
+  });
+  document.querySelectorAll('#soil-preview [data-h]').forEach(el=>{
+    const t=el.closest('[data-fig]').dataset.fig,ks=el.dataset.h.split(',').filter(k=>!((k==='pct'||k==='gap')&&k!==SD.method));
+    el.classList.toggle('done',ks.length>0&&ks.every(k=>num(src[t][k])>0));
+    el.classList.toggle('on',t===SFT&&ks.includes(SFK));
+  });
+}
+$("soilCard").addEventListener('focusin',e=>{const el=e.target,k=el.dataset&&el.dataset.k;if(!k)return;SFK=k;SFT=el.dataset.f?'f':'g';if(el.dataset.g)SFG=el.dataset.g;if(el.dataset.f)SFF=el.dataset.f;sFigUpdate()});
+$("soilCard").addEventListener('focusout',()=>{SFK='';sFigUpdate()});
+$("sAdd").onclick=()=>{
+  const R=soilCompute(),keys=new Set(R.items.map(i=>i.key));
+  if(!R.items.length){say('กรอกขนาดและปริมาณก่อนส่งลงตาราง');return}
+  const old=new Map(S.rows.filter(r=>r.source&&r.source.soilKey).map(r=>[r.source.soilKey,r]));
+  const rows=S.rows.filter(r=>!(r.source&&r.source.soilKey&&!keys.has(r.source.soilKey)));
+  let added=0,upd=0;
+  for(const it of R.items){
+    const o=old.get(it.key),src={soilKey:it.key,defaultName:it.item,context:it.ctx,steps:it.steps};
+    if(o){o.qty=r2s(it.qty);o.source=src;if(o.name===o.source.defaultName||true){}upd++}
+    else{rows.push({id:uid++,cat:'งานดิน',name:it.item,unit:'ลบ.ม.',qty:r2s(it.qty),mat:it.mat,lab:it.lab,source:src});added++}
+  }
+  S.rows=rows;render();say(`ส่งงานดินแล้ว · เพิ่ม ${added} รายการ · อัปเดต ${upd} รายการ`);
+};
+drawSoil();
+// ---- แสดงช่องตัวเลขเป็นทศนิยม 2 ตำแหน่ง (0.00) ----
+const INT_FIELDS=new Set(['b_tn','b_bn','b_kn','b_sn','b_tn2','b_bn2']);
+function fmt2(el){
+  if(!el||el.type!=='number'||INT_FIELDS.has(el.id)||el.dataset.k==='n'||el===document.activeElement||el.value==='')return;
+  const n=Number(el.value);
+  if(!Number.isFinite(n)||Math.abs(n*100-Math.round(n*100))>1e-9)return; // ไม่ปัดค่าที่มีทศนิยมมากกว่า 2 ตำแหน่ง
+  const s=n.toFixed(2);if(el.value!==s)el.value=s;
+}
+let fmtQueued=false;
+function fmtAll(){fmtQueued=false;document.querySelectorAll('input[type=number]').forEach(fmt2)}
+document.addEventListener('focusout',e=>fmt2(e.target));
+new MutationObserver(()=>{if(!fmtQueued){fmtQueued=true;requestAnimationFrame(fmtAll)}}).observe(document.body,{childList:true,subtree:true});
+fmtAll();
+</script>
+</body>
+
+</html>
