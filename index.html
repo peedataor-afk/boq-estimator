@@ -1134,6 +1134,15 @@
       position: relative
     }
 
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px
+    }
+
     .hero-badge {
       display: inline-flex;
       align-items: center;
@@ -1145,8 +1154,45 @@
       border-radius: 999px;
       color: #bae6fd;
       background: rgba(56, 189, 248, .14);
-      border: 1px solid rgba(56, 189, 248, .28);
-      margin-bottom: 10px
+      border: 1px solid rgba(56, 189, 248, .28)
+    }
+
+    .dev-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: .74rem;
+      font-weight: 500;
+      padding: 4px 11px;
+      min-height: 28px;
+      border-radius: 999px;
+      color: rgba(226, 232, 240, .78);
+      background: rgba(255, 255, 255, .07);
+      border: 1px solid rgba(255, 255, 255, .18)
+    }
+
+    .dev-pill:hover {
+      background: rgba(255, 255, 255, .14);
+      border-color: rgba(125, 211, 252, .55);
+      color: #fff
+    }
+
+    .dev-pill.on {
+      color: #0f172a;
+      background: #fbbf24;
+      border-color: #fbbf24;
+      font-weight: 600
+    }
+
+    .dev-pill.on:hover {
+      filter: brightness(1.06);
+      background: #fbbf24;
+      border-color: #fbbf24;
+      color: #0f172a
+    }
+
+    .dev-dialog {
+      width: min(380px, calc(100% - 24px))
     }
 
     .hero h1 {
@@ -1427,6 +1473,69 @@
     .tile.on .tbadge {
       background: var(--amber);
       color: #0f172a;
+      border-color: transparent
+    }
+
+    .wip-tag {
+      display: inline-block;
+      margin-top: auto;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: .68rem;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--muted);
+      background: color-mix(in srgb, var(--muted) 12%, transparent);
+      border: 1px solid color-mix(in srgb, var(--muted) 22%, transparent);
+      white-space: nowrap
+    }
+
+    .grp .wip-tag {
+      margin-top: 0;
+      font-size: .66rem;
+      padding: 1px 6px
+    }
+
+    .tile.wip:not(.on) .ic {
+      color: var(--muted)
+    }
+
+    .tile.wip:not(.on) span {
+      background: color-mix(in srgb, var(--muted) 12%, transparent)
+    }
+
+    .tile.on .wip-tag {
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, .12);
+      border-color: rgba(255, 255, 255, .20)
+    }
+
+    .grp button.primary .wip-tag {
+      color: var(--accent-ink);
+      background: rgba(255, 255, 255, .22);
+      border-color: rgba(255, 255, 255, .32);
+      opacity: .88
+    }
+
+    .tile.wip:disabled,
+    .grp button.wip:disabled {
+      cursor: not-allowed;
+      opacity: .62
+    }
+
+    .tile.wip:disabled:hover,
+    .tile.wip:disabled:active {
+      transform: none;
+      border-color: var(--line);
+      box-shadow: var(--sh);
+      background: var(--surface)
+    }
+
+    .grp button.wip:disabled:hover,
+    .grp button.wip:disabled:active {
+      transform: none;
+      background: transparent;
+      color: var(--muted);
       border-color: transparent
     }
 
@@ -2017,7 +2126,8 @@
     @media print {
 
       #msg,
-      #printBtn {
+      #printBtn,
+      #devBtn {
         display: none
       }
     }
@@ -2027,7 +2137,10 @@
 <body>
   <div class="wrap">
     <header class="hero">
-      <span class="hero-badge">BOQ &amp; ถอดปริมาณ · เกณฑ์กรมบัญชีกลาง</span>
+      <div class="hero-top">
+        <span class="hero-badge">BOQ &amp; ถอดปริมาณ · เกณฑ์กรมบัญชีกลาง</span>
+        <button type="button" id="devBtn" class="dev-pill" title="สำหรับผู้พัฒนา (คีย์ลัด Ctrl+Shift+D)">🔒 สำหรับผู้พัฒนา</button>
+      </div>
       <h1>โปรแกรมประมาณราคางานก่อสร้าง</h1>
       <p class="sub">เพิ่มรายการงาน ใส่ปริมาณ และราคาต่อหน่วยของวัสดุและค่าแรง ระบบรวมยอดให้อัตโนมัติ</p>
 
@@ -2208,6 +2321,18 @@
       <form method="dialog"><button>ปิด</button></form>
     </header>
     <div id="preview-dialog-fig" class="fig diagram-panels"></div>
+  </dialog>
+  <dialog id="dev-dialog" class="preview-dialog dev-dialog" aria-labelledby="dev-dialog-title">
+    <header>
+      <h2 id="dev-dialog-title">เข้าสู่โหมดผู้พัฒนา</h2>
+      <form method="dialog"><button type="submit">ปิด</button></form>
+    </header>
+    <p class="sub" style="margin:8px 0 10px;font-size:.86rem">กรอกรหัสผ่านผู้พัฒนาเพื่อปลดล็อกหมวดที่รอการอัพเดต (ปิดแท็บแล้วจะล็อกกลับอัตโนมัติ)</p>
+    <form id="devForm" style="display:grid;gap:10px">
+      <div><label for="devPin">รหัสผ่านผู้พัฒนา</label><input id="devPin" type="password" autocomplete="off" placeholder="กรอกรหัสผ่าน"></div>
+      <div id="devErr" class="section-notes" role="status" style="margin:0"></div>
+      <div class="tools" style="margin:0;justify-content:flex-end"><button type="button" id="devCancel">ยกเลิก</button><button type="submit" class="primary">ปลดล็อก</button></div>
+    </form>
   </dialog>
 
   <script>
@@ -2775,6 +2900,28 @@
     { n: "งานสถาปัตยกรรม", i: "g2", t: [T("ผนัง", "wall", "งานผนัง"), T("พื้นและกระเบื้อง", "tile", "งานพื้นและกระเบื้อง"), T("ฝ้าเพดาน", "ceil", "งานฝ้าเพดาน"), T("ประตู-หน้าต่าง", "door", "งานประตูหน้าต่าง"), T("ทาสี", "paint", "งานทาสี"), T("สุขภัณฑ์", "san", "งานสุขภัณฑ์"), T("สรุปงานสถาปัตย์", "sum", null)] },
     { n: "งานระบบ", i: "g3", t: [T("ไฟฟ้า", "elec", "ระบบไฟฟ้า"), T("ประปา", "water", "ระบบประปา"), T("สุขาภิบาล", "drain", "ระบบสุขาภิบาล"), T("ปรับอากาศ", "ac", "ระบบปรับอากาศ"), T("สรุปงานระบบ", "sum", null)] }];
     let GI = 0, TI = 0;
+    const READY_CATS = new Set(['งานดิน', 'งานฐานราก', 'งานคาน']);
+    const DEV_KEY = 'boq-dev-mode', DEV_HASH = 'f745f667';
+    const devHash = s => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return (h >>> 0).toString(16).padStart(8, '0'); };
+    let DEV = false;
+    try { DEV = sessionStorage.getItem(DEV_KEY) === '1'; } catch (e) { DEV = false; }
+    function updateDevBtn() {
+      const b = $("devBtn"); if (!b) return;
+      b.classList.toggle('on', DEV);
+      b.textContent = DEV ? '🔓 โหมดผู้พัฒนา · คลิกเพื่อล็อกกลับ' : '🔒 สำหรับผู้พัฒนา';
+      b.title = DEV ? 'กำลังเปิดใช้งานโหมดผู้พัฒนา — คลิกเพื่อล็อกกลับเป็นมุมมองผู้ใช้ทั่วไป' : 'สำหรับผู้พัฒนา (คีย์ลัด Ctrl+Shift+D)';
+    }
+    function setDev(on) {
+      DEV = Boolean(on);
+      try { if (DEV) sessionStorage.setItem(DEV_KEY, '1'); else sessionStorage.removeItem(DEV_KEY); } catch (e) {}
+      if (!DEV) {
+        const g = G[GI], t = g?.t[TI];
+        const gWip = !gcats(g).some(c => READY_CATS.has(c));
+        const tWip = Boolean(t?.c) && !READY_CATS.has(t.c);
+        if (gWip || tWip) { GI = 0; TI = 0; }
+      }
+      updateDevBtn(); drawNav(); render();
+    }
     const gcats = g => g.t.filter(x => x.c).map(x => x.c);
     function visRows() { const g = G[GI], t = g.t[TI], all = G.flatMap(gcats); return S.rows.filter(r => t.c ? r.cat === t.c : gcats(g).includes(r.cat) || (GI === 0 && !all.includes(r.cat))) }
     function updateTileBadges() {
@@ -2790,7 +2937,16 @@
     }
     function drawNav() {
       const g = G[GI], t = g.t[TI], cs = t.c ? [t.c] : gcats(g);
-      $("nav").innerHTML = `<div class="grp">${G.map((x, i) => `<button data-g="${i}"${i === GI ? ' class="primary"' : ""}>${ic(x.i)} ${x.n}</button>`).join("")}</div><div class="tiles">${g.t.map((x, i) => `<button class="tile${i === TI ? " on" : ""}" data-t="${i}" data-cat="${x.c || ''}"><span>${ic(x.i)}</span>${x.n}<em class="tbadge" hidden></em></button>`).join("")}</div>`;
+      $("nav").innerHTML = `<div class="grp">${G.map((x, i) => {
+        const gWip = !gcats(x).some(c => READY_CATS.has(c)), gLock = gWip && !DEV;
+        const gCls = [i === GI ? 'primary' : '', gWip ? 'wip' : ''].filter(Boolean).join(' ');
+        const gTitle = gWip ? (DEV ? 'โหมดผู้พัฒนา: กำลังพัฒนา (รอการอัพเดต)' : 'กำลังพัฒนา (รอการอัพเดต)') : '';
+        return `<button${gCls ? ` class="${gCls}"` : ''} data-g="${i}"${gLock ? ' disabled aria-disabled="true"' : ''}${gTitle ? ` title="${gTitle}"` : ''}>${ic(x.i)} ${x.n}${gWip ? '<small class="wip-tag">รอการอัพเดต</small>' : ''}</button>`;
+      }).join("")}</div><div class="tiles">${g.t.map((x, i) => {
+        const wip = Boolean(x.c) && !READY_CATS.has(x.c), lock = wip && !DEV;
+        const tTitle = wip ? (DEV ? 'โหมดผู้พัฒนา: กำลังพัฒนา (รอการอัพเดต)' : 'กำลังพัฒนา (รอการอัพเดต)') : '';
+        return `<button class="tile${i === TI ? " on" : ""}${wip ? " wip" : ""}" data-t="${i}" data-cat="${x.c || ''}"${lock ? ' disabled aria-disabled="true"' : ''}${tTitle ? ` title="${tTitle}"` : ''}><span>${ic(x.i)}</span>${x.n}${wip ? '<small class="wip-tag">รอการอัพเดต</small>' : ''}<em class="tbadge" hidden></em></button>`;
+      }).join("")}</div>`;
       const isBeam = t.c === 'งานคาน', isSoil = t.c === 'งานดิน', isFoot = t.c === 'งานฐานราก';
       $("beamCard").style.display = isBeam ? "" : "none";
       $("beam-preview").hidden = !isBeam;
@@ -2799,7 +2955,9 @@
       $("foot-preview").hidden = !isFoot;
       $("footCard").style.display = isFoot ? "" : "none";
       $("work-layout").classList.toggle('beam-open', isBeam || isSoil || isFoot);
-      $("catNote").textContent = (isBeam || isSoil || isFoot) ? "" : !t.c ? "สรุปยอดแต่ละหมวดของกลุ่มนี้ และรายการทั้งหมด" : GI === 0 ? "เลือกรายการสำเร็จรูปแล้วกรอกปริมาณเองได้ (ตัวถอดปริมาณตามสูตรของหมวดนี้ยังไม่ได้ทำ)" : "เลือกรายการแล้วกรอกปริมาณและราคาเองได้";
+      if (isBeam || isSoil || isFoot) $("catNote").textContent = "";
+      else if (!t.c) $("catNote").textContent = "สรุปยอดแต่ละหมวดของกลุ่มนี้ และรายการทั้งหมด";
+      else $("catNote").innerHTML = `<span class="wip-tag" style="margin-right:6px;vertical-align:1px">รอการอัพเดต</span>${DEV ? 'โหมดผู้พัฒนา: ' : ''}ตัวถอดปริมาณตามสูตรของหมวดนี้กำลังพัฒนา ตอนนี้สามารถเลือกรายการสำเร็จรูปด้านล่างแล้วกรอกปริมาณเองได้`;
       $("preset").innerHTML = PRESETS.map((p, i) => cs.includes(p[0]) ? `<option value="${i}">${t.c ? "" : p[0] + " – "}${p[1]}</option>` : "").join("");
       updateTileBadges();
     }
@@ -2808,8 +2966,31 @@
       const rows = g.t.filter(x => x.c).map(x => { let m = 0, l = 0; S.rows.filter(r => r.cat === x.c).forEach(r => { m += num(r.qty) * num(r.mat); l += num(r.qty) * num(r.lab) }); return `<tr><td>${ic(x.i)} ${x.n}</td><td class="n">${f(m)}</td><td class="n">${f(l)}</td><td class="n">${f(m + l)}</td></tr>` }).join("");
       $("sumBox").innerHTML = `<div class="tablebox" style="margin-bottom:12px"><table style="min-width:0"><thead><tr><th>หมวด</th><th class="n">วัสดุ</th><th class="n">แรง</th><th class="n">รวม</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }
-    $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.g !== undefined) { GI = +b.dataset.g; TI = 0 } else TI = +b.dataset.t; drawNav(); render() });
-    drawNav(); loadVals(); render();
+    $("nav").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.disabled) return; if (b.dataset.g !== undefined) { GI = +b.dataset.g; TI = 0 } else TI = +b.dataset.t; drawNav(); render() });
+    function toggleDevModal() {
+      if (DEV) { setDev(false); say('กลับสู่มุมมองผู้ใช้ทั่วไป (ล็อกส่วนที่รอการอัพเดตแล้ว)'); return; }
+      const dlg = $("dev-dialog");
+      $("devPin").value = ''; $("devErr").textContent = '';
+      if (!dlg.open) dlg.showModal();
+      $("devPin").focus();
+    }
+    $("devBtn").onclick = toggleDevModal;
+    $("devCancel").onclick = () => $("dev-dialog").close();
+    $("devForm").addEventListener('submit', e => {
+      e.preventDefault();
+      if (devHash($("devPin").value.trim()) === DEV_HASH) {
+        $("dev-dialog").close();
+        setDev(true);
+        say('เข้าสู่โหมดผู้พัฒนาแล้ว — ปลดล็อกทุกหมวดที่รอการอัพเดต');
+      } else {
+        $("devErr").innerHTML = '<p>⚠ รหัสผ่านไม่ถูกต้อง</p>';
+        $("devPin").select();
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); toggleDevModal(); }
+    });
+    updateDevBtn(); drawNav(); loadVals(); render();
     // ---- งานดิน (หนังสือ บทที่ 3) ----
     const SOILMAT = { sand: ['ทราย', 40, 25], soil: ['ดิน', 60, 30], laterite: ['ดินลูกรัง', 60, 35], brick: ['อิฐหัก', 50, 25] };
     const newGroup = (o = {}) => ({ id: uid++, name: 'F1', A: '', B: '', H: '', n: '', sand: '', lean: '', ft: '', cw: '', cl: '', ch: '', ...o });
