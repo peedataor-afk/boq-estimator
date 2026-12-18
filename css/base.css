@@ -1,0 +1,104 @@
+/* Base Reset, Typography & Utility Classes */
+html {
+  scroll-padding-top: calc(var(--topbar-h) + 12px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-main);
+  color: var(--text-primary);
+  font: 15px/1.55 "IBM Plex Sans Thai", "Noto Sans Thai", "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+a,
+a:link {
+  color: var(--link);
+  font-weight: 500;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1.5px;
+}
+
+a:visited {
+  color: var(--link-visited);
+}
+
+a:hover {
+  filter: brightness(1.15);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+select option {
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.cep-ic {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+.btn-ic,
+.warn-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.warn-box .warn-line,
+.section-notes .warn-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 3px 0;
+}
+
+.warn-box .warn-line svg,
+.section-notes .warn-line svg {
+  margin-top: 2px;
+  flex: none;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}

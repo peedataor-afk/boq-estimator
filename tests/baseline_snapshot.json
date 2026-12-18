@@ -1,0 +1,532 @@
+{
+  "metadata": {
+    "project": "ช่างหัวใจฟู — Construction Engineering Platform",
+    "generated_at": "2026-12-18T10:59:43",
+    "git_commit": "dc2d38d",
+    "index_html_lines": 4760,
+    "index_html_bytes": 325979,
+    "cases_count": 22
+  },
+  "constants": {
+    "KEY": "boq-estimator-v1",
+    "DEV_KEY": "boq-dev-mode",
+    "DEV_HASH": "f745f667",
+    "FLOOR_PCT": {
+      "1": 80,
+      "2": 70,
+      "3": 60,
+      "4": 50
+    },
+    "SOILMAT": {
+      "sand": [
+        "ทราย",
+        40,
+        25
+      ],
+      "soil": [
+        "ดิน",
+        60,
+        30
+      ],
+      "laterite": [
+        "ดินลูกรัง",
+        60,
+        35
+      ],
+      "brick": [
+        "อิฐหัก",
+        50,
+        25
+      ]
+    },
+    "HK": {
+      "10": 0.16,
+      "12": 0.19,
+      "16": 0.25,
+      "20": 0.32,
+      "25": 0.4
+    },
+    "barMass": {
+      "DB": {
+        "6": 0.222,
+        "8": 0.395,
+        "10": 0.616,
+        "12": 0.888,
+        "16": 1.578,
+        "20": 2.466,
+        "22": 2.984,
+        "25": 3.853,
+        "28": 4.834,
+        "32": 6.313,
+        "36": 7.99,
+        "40": 9.865
+      },
+      "RB": {
+        "6": 0.222,
+        "8": 0.395,
+        "9": 0.499,
+        "10": 0.616,
+        "12": 0.888,
+        "15": 1.387,
+        "19": 2.226,
+        "22": 2.984,
+        "25": 3.853,
+        "28": 4.834,
+        "34": 7.127
+      }
+    },
+    "legacyMass": {
+      "6": 0.222,
+      "9": 0.499,
+      "10": 0.617,
+      "12": 0.888,
+      "15": 1.387,
+      "16": 1.578,
+      "20": 2.466,
+      "25": 3.853
+    },
+    "FOOT_HOOK": {
+      "DB10": 0.16,
+      "DB12": 0.19,
+      "DB16": 0.25,
+      "DB20": 0.32,
+      "DB25": 0.42,
+      "DB28": 0.45,
+      "DB32": 0.51,
+      "RB6": 0.1,
+      "RB9": 0.14,
+      "RB12": 0.19,
+      "RB15": 0.24,
+      "RB19": 0.3,
+      "RB22": 0.35,
+      "RB25": 0.4
+    },
+    "TIE_HOOK": {
+      "RB6": 0.06,
+      "RB9": 0.08,
+      "RB12": 0.1,
+      "DB10": 0.09,
+      "DB12": 0.1
+    },
+    "COL_TIE_HOOK": {
+      "RB6": 0.07,
+      "RB9": 0.08,
+      "RB12": 0.1,
+      "DB10": 0.09,
+      "DB12": 0.1
+    },
+    "FOOT_BARS": [
+      "DB10",
+      "DB12",
+      "DB16",
+      "DB20",
+      "DB25",
+      "DB28",
+      "DB32",
+      "RB6",
+      "RB9",
+      "RB12",
+      "RB15",
+      "RB19",
+      "RB22",
+      "RB25"
+    ],
+    "TIE_BARS": [
+      "RB6",
+      "RB9",
+      "RB12",
+      "DB10",
+      "DB12"
+    ],
+    "READY_CATS": [
+      "งานดิน",
+      "งานฐานราก",
+      "งานเสา",
+      "งานคาน"
+    ]
+  },
+  "formula_hashes": {
+    "beam": "b83b739652d712d8",
+    "soilCompute": "3809d10aaa0a520f",
+    "footCompute": "d795af48dbe4f254",
+    "colCompute": "bde36b430460bb8e",
+    "wt": "26e79853a1f2ca0d",
+    "triPts": "f9ca4bed50f5d017",
+    "triInset": "0ad109009db4b661",
+    "clipLinePoly": "eeb96de17d254406",
+    "triBarSegments": "03f724384c832564"
+  },
+  "golden_master": {
+    "earthwork": {
+      "e31": {
+        "excav": 36.5,
+        "displace": 7.08,
+        "backfill": 29.42
+      },
+      "e32": {
+        "excav": 0.29
+      },
+      "e33": {
+        "excav": 94.38,
+        "displace": 7.08,
+        "backfill": 87.3
+      },
+      "e35": {
+        "V0": 11775.0,
+        "pct": 60.0,
+        "VQ": 18840.0
+      },
+      "e36": {
+        "V0": 382.26,
+        "pct": 60.0,
+        "VQ": 611.62
+      }
+    },
+    "footing": {
+      "e41": {
+        "area": 2.25,
+        "perim": 6.0,
+        "pileQty": 0,
+        "sandQty": 2.11,
+        "leanQty": 1.69,
+        "concQty": 6.75,
+        "formArea": 18.0,
+        "batten": 4.32,
+        "nails": 4.5,
+        "lenW": 1.73,
+        "lenL": 1.73,
+        "cntW": 9,
+        "cntL": 9,
+        "mainLen": 467.1,
+        "mainWt": 414.78,
+        "tieCut": 0.0,
+        "tieLen": 0.0,
+        "tieWt": 0.0,
+        "wire": 12.44
+      },
+      "e42": {
+        "area": 3.2,
+        "perim": 7.2,
+        "pileQty": 0,
+        "sandQty": 2.8,
+        "leanQty": 2.24,
+        "concQty": 6.72,
+        "formArea": 15.12,
+        "batten": 3.18,
+        "nails": 3.78,
+        "lenW": 1.95,
+        "lenL": 2.35,
+        "cntW": 9,
+        "cntL": 8,
+        "mainLen": 254.45,
+        "mainWt": 401.52,
+        "tieCut": 0.0,
+        "tieLen": 0.0,
+        "tieWt": 0.0,
+        "wire": 12.05
+      },
+      "e43": {
+        "area": 0.64,
+        "perim": 3.2,
+        "pileQty": 9,
+        "sandQty": 0.72,
+        "leanQty": 0.58,
+        "concQty": 3.46,
+        "formArea": 17.28,
+        "batten": 3.63,
+        "nails": 4.32,
+        "lenW": 2.39,
+        "lenL": 2.39,
+        "cntW": 6,
+        "cntL": 6,
+        "mainLen": 258.12,
+        "mainWt": 994.54,
+        "tieCut": 2.76,
+        "tieLen": 24.84,
+        "tieWt": 12.4,
+        "wire": 30.21
+      },
+      "t_tri": {
+        "area": 1.14,
+        "perim": 4.05,
+        "pileQty": 18,
+        "sandQty": 0.85,
+        "leanQty": 0.68,
+        "concQty": 4.1,
+        "formArea": 14.58,
+        "batten": 3.06,
+        "nails": 3.65,
+        "lenW": 2.53,
+        "lenL": 2.53,
+        "cntW": 4,
+        "cntL": 8,
+        "mainLen": 171.54,
+        "mainWt": 270.69,
+        "tieCut": 3.69,
+        "tieLen": 22.14,
+        "tieWt": 11.05,
+        "wire": 8.45
+      },
+      "t_trap": {
+        "area": 3.24,
+        "perim": 7.2,
+        "pileQty": 0,
+        "sandQty": 1.62,
+        "leanQty": 1.3,
+        "concQty": 8.02,
+        "formArea": 11.52,
+        "batten": 2.76,
+        "nails": 2.88,
+        "lenW": 2.15,
+        "lenL": 2.15,
+        "cntW": 10,
+        "cntL": 10,
+        "mainLen": 344.0,
+        "mainWt": 542.83,
+        "tieCut": 0.0,
+        "tieLen": 0.0,
+        "tieWt": 0.0,
+        "wire": 16.28
+      },
+      "t_comb": {
+        "area": 4.48,
+        "perim": 9.2,
+        "pileQty": 0,
+        "sandQty": 1.12,
+        "leanQty": 0.9,
+        "concQty": 3.58,
+        "formArea": 7.36,
+        "batten": 1.55,
+        "nails": 1.84,
+        "lenW": 1.75,
+        "lenL": 3.55,
+        "cntW": 17,
+        "cntL": 8,
+        "mainLen": 232.6,
+        "mainWt": 367.04,
+        "tieCut": 0.0,
+        "tieLen": 0.0,
+        "tieWt": 0.0,
+        "wire": 11.01
+      },
+      "t_strip": {
+        "area": 8.0,
+        "perim": 21.6,
+        "pileQty": 0,
+        "sandQty": 0.5,
+        "leanQty": 0.4,
+        "concQty": 2.0,
+        "formArea": 5.0,
+        "batten": 1.2,
+        "nails": 1.25,
+        "lenW": 1.08,
+        "lenL": 10.28,
+        "cntW": 51,
+        "cntL": 4,
+        "mainLen": 96.2,
+        "mainWt": 85.43,
+        "tieCut": 0.0,
+        "tieLen": 0.0,
+        "tieWt": 0.0,
+        "wire": 2.56
+      },
+      "t_circ": {
+        "area": 2.01,
+        "perim": 5.03,
+        "pileQty": 0,
+        "sandQty": 0.5,
+        "leanQty": 0.4,
+        "concQty": 2.81,
+        "formArea": 7.04,
+        "batten": 1.69,
+        "nails": 1.76,
+        "lenW": 1.83,
+        "lenL": 1.83,
+        "cntW": 9,
+        "cntL": 9,
+        "mainLen": 110.16,
+        "mainWt": 97.82,
+        "tieCut": 0.0,
+        "tieLen": 0.0,
+        "tieWt": 0.0,
+        "wire": 2.93
+      }
+    },
+    "column": {
+      "e51": {
+        "concQty": 0.94,
+        "formArea": 15.0,
+        "batten": 2.7,
+        "nails": 3.75,
+        "mainCut": 1.88,
+        "mainLen": 169.2,
+        "mainWt": 267.0,
+        "tieCut": 0.86,
+        "tieCnt": 7,
+        "tieLen": 90.3,
+        "tieWt": 20.05,
+        "wire": 8.61
+      },
+      "e52": {
+        "concQty": 1.54,
+        "formArea": 30.72,
+        "batten": 7.37,
+        "nails": 7.68,
+        "mainCut": 3.51,
+        "mainLen": 168.48,
+        "mainWt": 149.61,
+        "tieCut": 0.66,
+        "tieCnt": 23,
+        "tieLen": 182.16,
+        "tieWt": 40.44,
+        "wire": 5.7
+      },
+      "e53": {
+        "concQty": 1.91,
+        "formArea": 25.43,
+        "batten": 5.34,
+        "nails": 6.36,
+        "mainCut": 3.23,
+        "mainLen": 174.42,
+        "mainWt": 430.12,
+        "tieCut": 0.82,
+        "tieCnt": 21,
+        "tieLen": 154.98,
+        "tieWt": 77.34,
+        "wire": 15.22
+      },
+      "t_c8": {
+        "concQty": 2.52,
+        "formArea": 33.6,
+        "batten": 6.05,
+        "nails": 8.4,
+        "mainCut": 3.93,
+        "mainLen": 251.52,
+        "mainWt": 396.9,
+        "tieCut": 1.08,
+        "tieCnt": 25,
+        "tieLen": 216.0,
+        "tieWt": 107.78,
+        "wire": 15.14
+      }
+    },
+    "beam": {
+      "gb1": {
+        "len": 37.0,
+        "concQty": 2.22,
+        "formArea": 29.6,
+        "batten": 7.1,
+        "props": 0,
+        "nails": 7.4,
+        "bars": {
+          "DB12": {
+            "len": 208.5,
+            "wt": 185.15
+          },
+          "RB6": {
+            "len": 262.0,
+            "wt": 58.16
+          }
+        },
+        "wire": 7.3
+      },
+      "gb2": {
+        "len": 4.5,
+        "concQty": 0.36,
+        "formArea": 3.6,
+        "batten": 0.86,
+        "props": 0,
+        "nails": 0.9,
+        "bars": {
+          "DB16": {
+            "len": 27.36,
+            "wt": 43.17
+          },
+          "DB12": {
+            "len": 18.18,
+            "wt": 16.14
+          },
+          "RB6": {
+            "len": 36.3,
+            "wt": 8.06
+          }
+        },
+        "wire": 2.02
+      },
+      "b1": {
+        "len": 54.5,
+        "concQty": 4.36,
+        "formArea": 54.5,
+        "batten": 9.81,
+        "props": 55,
+        "nails": 13.63,
+        "bars": {
+          "DB16": {
+            "len": 388.44,
+            "wt": 612.96
+          },
+          "DB12": {
+            "len": 168.04,
+            "wt": 149.22
+          },
+          "RB6": {
+            "len": 324.5,
+            "wt": 72.04
+          }
+        },
+        "wire": 25.03
+      },
+      "detail1": {
+        "len": 3.5,
+        "concQty": 0.28,
+        "formArea": 3.5,
+        "batten": 0.63,
+        "props": 4,
+        "nails": 0.88,
+        "bars": {
+          "DB12": {
+            "len": 8.04,
+            "wt": 7.14
+          },
+          "DB16": {
+            "len": 13.54,
+            "wt": 21.37
+          },
+          "RB6": {
+            "len": 27.5,
+            "wt": 6.11
+          }
+        },
+        "wire": 1.04
+      },
+      "detail2": {
+        "len": 3.5,
+        "concQty": 0.32,
+        "formArea": 3.85,
+        "batten": 0.69,
+        "props": 4,
+        "nails": 0.96,
+        "bars": {
+          "DB16": {
+            "len": 41.4,
+            "wt": 65.33
+          },
+          "RB9": {
+            "len": 30.0,
+            "wt": 14.97
+          }
+        },
+        "wire": 2.41
+      }
+    },
+    "boq_summary": {
+      "direct": 150000.0,
+      "ov": 18000.0,
+      "cont": 4500.0,
+      "pre": 172500.0,
+      "vat": 12075.0,
+      "total": 184575.0,
+      "perSqm": 1230.5
+    }
+  }
+}

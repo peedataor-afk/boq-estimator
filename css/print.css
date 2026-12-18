@@ -1,0 +1,134 @@
+/* Print / Save PDF Layout Rules (Always Ink-on-White Regardless of Dark/Light Theme) */
+@media print {
+  :root,
+  :root[data-theme="dark"],
+  :root[data-theme="light"],
+  :root[data-theme="auto"] {
+    color-scheme: light;
+    --bg-main: #ffffff;
+    --bg-card: #ffffff;
+    --bg-input: #ffffff;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --ink: #0f172a;
+    --text-primary: #0f172a;
+    --muted: #475569;
+    --text-secondary: #475569;
+    --line: #cbd5e1;
+    --line-strong: #94a3b8;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --mat: #047857;
+    --lab: #b45309;
+    --accent: #1d4ed8;
+    --primary: #1d4ed8;
+    --sh: none;
+    --sh-lg: none;
+  }
+
+  .topbar,
+  .sidebar,
+  .sidebar-backdrop,
+  .blueprint-bg,
+  .sb-tooltip,
+  .cmd-dialog,
+  #view-dashboard,
+  #view-page,
+  .boq-breadcrumb-bar,
+  #boqToggleProjectBtn,
+  .boq-theme-field,
+  #nav,
+  .beam,
+  .beam-preview,
+  .preview-dialog,
+  .tools,
+  .del,
+  aside .note,
+  #themeBtn,
+  #msg,
+  #printBtn,
+  #devBtn,
+  .trace,
+  #boqDashboard,
+  .boq-splitter,
+  #boqResetSplitBtn,
+  .boq-more-menu {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff;
+    color: #0f172a;
+  }
+
+  .app-main,
+  .app-shell.sidebar-collapsed .app-main {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  #view-boq {
+    display: block !important;
+  }
+
+  .boq-project-bar,
+  .boq-project-bar.is-compact {
+    display: block !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    break-inside: avoid;
+  }
+
+  .boq-project-bar input,
+  .tablebox input,
+  .price-summary input {
+    border: 0 !important;
+    background: transparent !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+    padding-left: 0 !important;
+  }
+
+  .tablebox,
+  .price-summary {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+  }
+
+  .price-summary {
+    break-inside: avoid;
+    margin-top: 14px;
+  }
+
+  .grand {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1.5px solid #0f172a !important;
+    box-shadow: none !important;
+  }
+
+  .grand::after {
+    display: none !important;
+  }
+
+  .grand b,
+  .grand small {
+    color: #0f172a !important;
+  }
+
+  .layout,
+  .layout.beam-open {
+    display: block;
+  }
+
+  .right-rail {
+    display: block;
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}

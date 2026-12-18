@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" fill="none">
+  <g stroke="#94A3B8" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Subtle Blueprint Grid -->
+    <g stroke-width="0.6" stroke-dasharray="4 6" opacity="0.55">
+      <line x1="120" y1="60" x2="120" y2="860"/>
+      <line x1="360" y1="60" x2="360" y2="860"/>
+      <line x1="600" y1="60" x2="600" y2="860"/>
+      <line x1="840" y1="60" x2="840" y2="860"/>
+      <line x1="1080" y1="60" x2="1080" y2="860"/>
+      <line x1="1320" y1="60" x2="1320" y2="860"/>
+      <line x1="60" y1="220" x2="1400" y2="220"/>
+      <line x1="60" y1="440" x2="1400" y2="440"/>
+      <line x1="60" y1="660" x2="1400" y2="660"/>
+    </g>
+
+    <!-- Tower Crane (Upper Right) -->
+    <g stroke-width="1.2">
+      <!-- Crane Tower Mast -->
+      <rect x="1156" y="130" width="28" height="630"/>
+      <path d="M1156 170L1184 210L1156 250L1184 290L1156 330L1184 370L1156 410L1184 450L1156 490L1184 530L1156 570L1184 610L1156 650L1184 690L1156 730"/>
+      <path d="M1184 170L1156 210L1184 250L1156 290L1184 330L1156 370L1184 410L1156 450L1184 490L1156 530L1184 570L1156 610L1184 650L1156 690L1184 730"/>
+      <!-- Slewing Ring & Operator Cab -->
+      <rect x="1146" y="116" width="48" height="14"/>
+      <rect x="1132" y="112" width="16" height="22" rx="2"/>
+      <!-- Apex Peak -->
+      <path d="M1156 116L1170 52L1184 116"/>
+      <!-- Counter Jib & Counterweights -->
+      <path d="M1184 106H1368V122H1184"/>
+      <path d="M1170 52L1354 106"/>
+      <rect x="1312" y="122" width="44" height="24"/>
+      <line x1="1326" y1="122" x2="1326" y2="146"/>
+      <line x1="1342" y1="122" x2="1342" y2="146"/>
+      <!-- Main Jib Truss -->
+      <path d="M740 106H1156V124H740Z"/>
+      <path d="M1170 52L820 106"/>
+      <path d="M1170 52L990 106"/>
+      <path d="M750 124L775 106L800 124L825 106L850 124L875 106L900 124L925 106L950 124L975 106L1000 124L1025 106L1050 124L1075 106L1100 124L1125 106L1150 124"/>
+      <!-- Trolley & Hook Cables -->
+      <rect x="868" y="124" width="28" height="10"/>
+      <line x1="876" y1="134" x2="876" y2="292"/>
+      <line x1="888" y1="134" x2="888" y2="292"/>
+      <rect x="872" y="292" width="20" height="10"/>
+      <path d="M882 302V316C882 322 874 324 873 317"/>
+      <!-- Suspended Steel Beam Load -->
+      <line x1="882" y1="320" x2="848" y2="352"/>
+      <line x1="882" y1="320" x2="916" y2="352"/>
+      <rect x="836" y="352" width="92" height="10"/>
+    </g>
+
+    <!-- Multi-Story RC Frame & Footings Elevation (Lower Right) -->
+    <g stroke-width="1.25">
+      <!-- Ground Datum Line -->
+      <line x1="480" y1="760" x2="1410" y2="760" stroke-width="1.4"/>
+      <!-- Columns across 4 Structural Bays -->
+      <rect x="640" y="390" width="16" height="420"/>
+      <rect x="790" y="390" width="16" height="420"/>
+      <rect x="940" y="390" width="16" height="420"/>
+      <rect x="1090" y="390" width="16" height="420"/>
+      <!-- Floor Slabs / Beams -->
+      <rect x="626" y="390" width="494" height="16"/>
+      <rect x="626" y="510" width="494" height="16"/>
+      <rect x="626" y="630" width="494" height="16"/>
+      <rect x="626" y="746" width="494" height="14"/>
+      <!-- Footings & Piles below Grade -->
+      <rect x="622" y="810" width="52" height="22"/>
+      <rect x="772" y="810" width="52" height="22"/>
+      <rect x="922" y="810" width="52" height="22"/>
+      <rect x="1072" y="810" width="52" height="22"/>
+      <line x1="636" y1="832" x2="636" y2="876"/>
+      <line x1="660" y1="832" x2="660" y2="876"/>
+      <line x1="786" y1="832" x2="786" y2="876"/>
+      <line x1="810" y1="832" x2="810" y2="876"/>
+      <line x1="936" y1="832" x2="936" y2="876"/>
+      <line x1="960" y1="832" x2="960" y2="876"/>
+      <line x1="1086" y1="832" x2="1086" y2="876"/>
+      <line x1="1110" y1="832" x2="1110" y2="876"/>
+      <!-- Roof Truss -->
+      <path d="M620 390L873 306L1126 390"/>
+      <path d="M680 390V370L735 390V352L798 390V331L873 306V390M873 390L948 331V390L1011 352V390L1066 370V390"/>
+      <!-- Column Grid Bubbles -->
+      <g stroke-width="1" opacity="0.8">
+        <line x1="648" y1="264" x2="648" y2="390" stroke-dasharray="4 4"/>
+        <line x1="798" y1="264" x2="798" y2="390" stroke-dasharray="4 4"/>
+        <line x1="948" y1="264" x2="948" y2="390" stroke-dasharray="4 4"/>
+        <line x1="1098" y1="264" x2="1098" y2="390" stroke-dasharray="4 4"/>
+        <circle cx="648" cy="248" r="14"/>
+        <circle cx="798" cy="248" r="14"/>
+        <circle cx="948" cy="248" r="14"/>
+        <circle cx="1098" cy="248" r="14"/>
+      </g>
+    </g>
+
+    <!-- Lower-Left Foundation Cross Section Detail -->
+    <g stroke-width="1.1" opacity="0.75">
+      <rect x="140" y="640" width="22" height="140"/>
+      <rect x="92" y="780" width="118" height="36"/>
+      <path d="M104 790V806H198V790" stroke-width="1.3"/>
+      <line x1="146" y1="648" x2="146" y2="804"/>
+      <line x1="156" y1="648" x2="156" y2="804"/>
+      <!-- Dimension Lines -->
+      <line x1="72" y1="780" x2="72" y2="816"/>
+      <line x1="66" y1="780" x2="78" y2="780"/>
+      <line x1="66" y1="816" x2="78" y2="816"/>
+      <line x1="92" y1="838" x2="210" y2="838"/>
+      <line x1="92" y1="832" x2="92" y2="844"/>
+      <line x1="210" y1="832" x2="210" y2="844"/>
+    </g>
+  </g>
+</svg>
